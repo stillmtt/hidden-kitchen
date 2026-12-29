@@ -1,0 +1,240 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en" lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Chapter 11: Charging Only Once — Benjamin Peirce (1870), elevator button vs. light switch, Stripe idempotency keys, dropped $25 replies, and exponential backoff with jitter."
+    />
+    <title>Chapter 11: Charging Only Once — The Hidden Kitchen</title>
+    <link rel="stylesheet" href="../assets/css/tokens.css" />
+    <link rel="stylesheet" href="../assets/css/layout.css" />
+    <link rel="stylesheet" href="../assets/css/components.css" />
+  </head>
+  <body
+    class="site-shell"
+    data-chapter="ch11"
+    data-prev="ch10-serverless.xhtml"
+    data-next="ch12-rate-limiting.xhtml"
+  >
+    <header class="top-nav">
+      <div class="top-nav-inner">
+        <a class="brand-link" href="../index.xhtml">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span>The Hidden Kitchen</span>
+        </a>
+        <div class="top-nav-actions">
+          <a class="nav-pill-link" href="ch10-serverless.xhtml">← Ch 10</a>
+          <a class="nav-pill-link" href="ch12-rate-limiting.xhtml">Ch 12 →</a>
+          <details class="nav-drawer">
+            <summary class="nav-pill-link">Chapters (16) ▾</summary>
+            <nav class="nav-drawer-panel" aria-label="Chapter index">
+              <ol class="nav-drawer-list">
+                <li><a href="ch01-kitchen.xhtml"><span>01 · The Kitchen Behind the Restaurant</span><span class="progress-badge" data-chapter-badge="ch01">Unread</span></a></li>
+                <li><a href="ch02-rest.xhtml"><span>02 · A Contract Between Programs</span><span class="progress-badge" data-chapter-badge="ch02">Unread</span></a></li>
+                <li><a href="ch03-graphql-grpc.xhtml"><span>03 · Ask for Exactly What You Need</span><span class="progress-badge" data-chapter-badge="ch03">Unread</span></a></li>
+                <li><a href="ch04-frameworks.xhtml"><span>04 · Frameworks That Shipped</span><span class="progress-badge" data-chapter-badge="ch04">Unread</span></a></li>
+                <li><a href="ch05-stateless.xhtml"><span>05 · Remembering Nothing</span><span class="progress-badge" data-chapter-badge="ch05">Unread</span></a></li>
+                <li><a href="ch06-redis-cache.xhtml"><span>06 · The Fast Shelf</span><span class="progress-badge" data-chapter-badge="ch06">Unread</span></a></li>
+                <li><a href="ch07-queues.xhtml"><span>07 · Take a Number</span><span class="progress-badge" data-chapter-badge="ch07">Unread</span></a></li>
+                <li><a href="ch08-kafka-log.xhtml"><span>08 · The Log That Remembers Everything</span><span class="progress-badge" data-chapter-badge="ch08">Unread</span></a></li>
+                <li><a href="ch09-microservices.xhtml"><span>09 · One Big Program or Many Small Ones</span><span class="progress-badge" data-chapter-badge="ch09">Unread</span></a></li>
+                <li><a href="ch10-serverless.xhtml"><span>10 · Servers You Never See</span><span class="progress-badge" data-chapter-badge="ch10">Unread</span></a></li>
+                <li><a href="ch11-idempotency.xhtml" aria-current="page"><span>11 · Charging Only Once</span><span class="progress-badge" data-chapter-badge="ch11">Unread</span></a></li>
+                <li><a href="ch12-rate-limiting.xhtml"><span>12 · Not Too Many at Once</span><span class="progress-badge" data-chapter-badge="ch12">Unread</span></a></li>
+                <li><a href="ch13-observability.xhtml"><span>13 · Seeing Inside a Running System</span><span class="progress-badge" data-chapter-badge="ch13">Unread</span></a></li>
+                <li><a href="ch14-chaos-sre.xhtml"><span>14 · Breaking Things on Purpose</span><span class="progress-badge" data-chapter-badge="ch14">Unread</span></a></li>
+                <li><a href="ch15-time.xhtml"><span>15 · What Time Is It, Really</span><span class="progress-badge" data-chapter-badge="ch15">Unread</span></a></li>
+                <li><a href="ch16-twelve-factors.xhtml"><span>16 · The Twelve Factors</span><span class="progress-badge" data-chapter-badge="ch16">Unread</span></a></li>
+              </ol>
+            </nav>
+          </details>
+        </div>
+      </div>
+    </header>
+
+    <main class="chapter-layout">
+      <article class="chapter-prose">
+        <span class="chapter-kicker">Part III · Chapter 11 · Idempotency &amp; Safe Retries</span>
+        <h1>Charging Only Once</h1>
+        <p class="chapter-subtitle">
+          How an 1870 algebraic word protects modern bank accounts from dropped replies, nervous
+          taps, and blind retries across unreliable networks.
+        </p>
+
+        <figure class="hero-figure">
+          <img
+            src="../assets/images/ch11-idempotency.webp"
+            alt="Glowing brass elevator call button pressed repeatedly in a shadowed Art Deco hallway"
+            width="1280"
+            height="720"
+          />
+          <figcaption>
+            Fig. 11 — An elevator call button is idempotent: pressing it once or ten times summons
+            the same car to the same floor.
+          </figcaption>
+        </figure>
+
+        <p>
+          In 1870, Harvard mathematician <strong>Benjamin Peirce</strong> coined the term
+          <strong>idempotent</strong>—from Latin roots meaning “same power”—to describe algebraic
+          elements that remain unchanged when multiplied by themselves: <code>1 × 1 = 1</code>,
+          <code>0 × 0 = 0</code>. More than a century later, that quiet word became one of the
+          most important safety guarantees in distributed engineering.
+        </p>
+        <p>
+          In software, an operation is idempotent if performing it once or performing it five times
+          leaves the world in the exact same state. Think of the difference between two everyday
+          buttons:
+        </p>
+        <ul>
+          <li>
+            <strong>Elevator call button (idempotent):</strong> Impatiently tapping the “Up”
+            button six times does not dispatch six elevators to your floor. The first press sets
+            the desired state; every repeat simply agrees with it.
+          </li>
+          <li>
+            <strong>Toggle light switch (not idempotent):</strong> Pressing a push-button toggle
+            twice flips the room on and right back off. Its outcome depends on how many times it
+            ran.
+          </li>
+        </ul>
+
+        <div class="metric-grid" aria-label="Chapter key metrics">
+          <div class="metric-card">
+            <span class="metric-label">Attempted Charge</span>
+            <span class="metric-value">$25.00</span>
+            <span class="metric-note">Committed once even when the reply packet vanishes</span>
+          </div>
+          <div class="metric-card metric-card--coral">
+            <span class="metric-label">Without Key</span>
+            <span class="metric-value">$50.00</span>
+            <span class="metric-note">Retry creates a duplicate ledger entry on timeout</span>
+          </div>
+          <div class="metric-card metric-card--teal">
+            <span class="metric-label">With Key K</span>
+            <span class="metric-value">1× Ledger</span>
+            <span class="metric-note">Cached result replayed verbatim for matching key</span>
+          </div>
+        </div>
+
+        <h2>The Ambiguous Dropped Reply</h2>
+        <p>
+          Networks cannot distinguish between “your request never arrived” and “your request
+          succeeded, but the confirmation vanished on the way back.” Picture a customer clicking
+          <strong>Pay $25</strong> just as their train enters a tunnel:
+        </p>
+        <ol>
+          <li>The phone sends <code>POST /charges ($25)</code> to the payment server.</li>
+          <li>The server validates the card, deducts <strong>$25</strong>, and records the receipt.</li>
+          <li>The cellular connection drops right before the <code>200 OK</code> reply reaches the phone.</li>
+        </ol>
+        <p>
+          From the customer’s perspective, the spinner froze. Naturally, the app—or the user—hits
+          retry. Without protection, the server treats the second request as a brand-new purchase
+          and happily charges <strong>$50</strong>.
+        </p>
+
+        <h2>Idempotency Keys: Stripe’s Golden Pattern</h2>
+        <p>
+          Payment APIs popularized by <strong>Stripe</strong> solve this ambiguity with a
+          client-generated <strong>idempotency key</strong>—a unique identifier (such as a UUID)
+          attached to the request header, e.g., <code>Idempotency-Key: K</code>:
+        </p>
+        <ul>
+          <li>
+            <strong>First arrival of <code>Key K</code>:</strong> The server locks <code>K</code>
+            inside an atomic database transaction, charges the customer <strong>$25</strong>,
+            saves the resulting JSON receipt alongside <code>K</code>, and attempts to reply.
+          </li>
+          <li>
+            <strong>Retry with the same <code>Key K</code>:</strong> Before touching the card
+            network, the server checks its ledger and spots <code>K</code> already recorded. It
+            skips charging and immediately replays the stored <code>200 OK</code> receipt.
+          </li>
+        </ul>
+        <p>
+          The customer gets their confirmation, the merchant gets exactly $25, and the retry can
+          happen safely whether the original packet died on the way in or on the way back.
+        </p>
+
+        <h2>Exponential Backoff and Jitter</h2>
+        <p>
+          Safe retries still need polite timing. If a database blips for two seconds and ten
+          thousand clients retry every 100 milliseconds in lockstep, the recovery wave knocks the
+          server right back down—a phenomenon known as a <strong>thundering herd</strong>.
+        </p>
+        <p>
+          Well-behaved clients pair idempotency keys with <strong>exponential backoff</strong>
+          (waiting 1s, 2s, 4s, 8s…) plus random <strong>jitter</strong> (spreading each client’s
+          delay randomly inside that window). Instead of one synchronized tidal wave crashing
+          against a recovering kitchen, retries arrive as a gentle, manageable trickle.
+        </p>
+
+        <blockquote>
+          <p>
+            Over an unreliable network, <em>exactly-once delivery</em> is impossible. What you
+            actually build is <em>at-least-once delivery</em> paired with <em>idempotent handling</em>—so
+            every retry feels like it happened only once.
+          </p>
+        </blockquote>
+
+        <aside class="callout">
+          <span class="callout-title">Key Scope · Match the Intent</span>
+          Tie an idempotency key to one logical user action—not a random retry attempt—and store
+          it alongside a short payload hash so a bug that accidentally reuses the same key for a
+          different dollar amount is rejected loudly instead of silently returning the wrong
+          receipt.
+        </aside>
+
+        <p>
+          Step through the dropped $25 payment timeline in the interactive diagram beside this
+          chapter. Compare a naive retry against a keyed retry with <code>Key K</code> and observe
+          how jittered backoff spaces subsequent attempts.
+        </p>
+      </article>
+
+      <aside class="diagram-stage" aria-label="Interactive idempotency key diagram">
+        <div class="stage-card">
+          <div class="stage-header">
+            <h2 class="stage-title">Dropped $25 Reply · Key K</h2>
+            <span class="stage-badge stage-badge--amber">At-Least-Once Safe</span>
+          </div>
+          <div class="canvas-viewport">
+            <canvas id="diagram-canvas" data-diagram="ch11" class="diagram-canvas"></canvas>
+          </div>
+          <div id="diagram-controls" class="control-bar controls-bar"></div>
+          <p class="stage-caption">
+            Simulate a lost reply on a $25 charge. Toggle idempotency Key K to prevent double
+            billing and inspect how exponential backoff with jitter smooths retry waves.
+          </p>
+        </div>
+      </aside>
+    </main>
+
+    <nav class="bottom-nav" aria-label="Chapter pagination">
+      <a class="pagination-card" href="ch10-serverless.xhtml">
+        <span class="pagination-dir">← Previous</span>
+        <span class="pagination-title">10 · Servers You Never See</span>
+      </a>
+      <a class="pagination-card pagination-card--index" href="../index.xhtml">
+        <span class="pagination-dir">Chapter 11 of 16</span>
+        <span class="pagination-title">All Chapters</span>
+      </a>
+      <a class="pagination-card pagination-card--next" href="ch12-rate-limiting.xhtml">
+        <span class="pagination-dir">Next →</span>
+        <span class="pagination-title">12 · Not Too Many at Once</span>
+      </a>
+    </nav>
+
+    <footer class="site-footer">
+      <span>The Hidden Kitchen · Interactive Backend Engineering Field Guide</span>
+      <span>XHTML5 · CSS3 · HTML5 Canvas · Zero External Dependencies</span>
+    </footer>
+
+    <script type="module" src="../assets/js/nav.js"></script>
+    <script type="module" src="../assets/js/diagrams/ch11-idempotency-key.js"></script>
+  </body>
+</html>
