@@ -1,0 +1,225 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en" lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Chapter 03: Ask for Exactly What You Need — Facebook's GraphQL (1 trip / 2 KB vs REST 11 trips / 61 KB) and Google's gRPC/Stubby with Protobuf (2 B vs JSON 18 B)."
+    />
+    <title>Chapter 03: Ask for Exactly What You Need — The Hidden Kitchen</title>
+    <link rel="stylesheet" href="../assets/css/tokens.css" />
+    <link rel="stylesheet" href="../assets/css/layout.css" />
+    <link rel="stylesheet" href="../assets/css/components.css" />
+  </head>
+  <body
+    class="site-shell"
+    data-chapter="ch03"
+    data-prev="ch02-rest.xhtml"
+    data-next="ch04-frameworks.xhtml"
+  >
+    <header class="top-nav">
+      <div class="top-nav-inner">
+        <a class="brand-link" href="../index.xhtml">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span>The Hidden Kitchen</span>
+        </a>
+        <div class="top-nav-actions">
+          <a class="nav-pill-link" href="ch02-rest.xhtml">← Ch 02</a>
+          <a class="nav-pill-link" href="ch04-frameworks.xhtml">Ch 04 →</a>
+          <details class="nav-drawer">
+            <summary class="nav-pill-link">Chapters (16) ▾</summary>
+            <nav class="nav-drawer-panel" aria-label="Chapter index">
+              <ol class="nav-drawer-list">
+                <li><a href="ch01-kitchen.xhtml"><span>01 · The Kitchen Behind the Restaurant</span><span class="progress-badge" data-chapter-badge="ch01">Unread</span></a></li>
+                <li><a href="ch02-rest.xhtml"><span>02 · A Contract Between Programs</span><span class="progress-badge" data-chapter-badge="ch02">Unread</span></a></li>
+                <li><a href="ch03-graphql-grpc.xhtml" aria-current="page"><span>03 · Ask for Exactly What You Need</span><span class="progress-badge" data-chapter-badge="ch03">Unread</span></a></li>
+                <li><a href="ch04-frameworks.xhtml"><span>04 · Frameworks That Shipped</span><span class="progress-badge" data-chapter-badge="ch04">Unread</span></a></li>
+                <li><a href="ch05-stateless.xhtml"><span>05 · Remembering Nothing</span><span class="progress-badge" data-chapter-badge="ch05">Unread</span></a></li>
+                <li><a href="ch06-redis-cache.xhtml"><span>06 · The Fast Shelf</span><span class="progress-badge" data-chapter-badge="ch06">Unread</span></a></li>
+                <li><a href="ch07-queues.xhtml"><span>07 · Take a Number</span><span class="progress-badge" data-chapter-badge="ch07">Unread</span></a></li>
+                <li><a href="ch08-kafka-log.xhtml"><span>08 · The Log That Remembers Everything</span><span class="progress-badge" data-chapter-badge="ch08">Unread</span></a></li>
+                <li><a href="ch09-microservices.xhtml"><span>09 · One Big Program or Many Small Ones</span><span class="progress-badge" data-chapter-badge="ch09">Unread</span></a></li>
+                <li><a href="ch10-serverless.xhtml"><span>10 · Servers You Never See</span><span class="progress-badge" data-chapter-badge="ch10">Unread</span></a></li>
+                <li><a href="ch11-idempotency.xhtml"><span>11 · Charging Only Once</span><span class="progress-badge" data-chapter-badge="ch11">Unread</span></a></li>
+                <li><a href="ch12-rate-limiting.xhtml"><span>12 · Not Too Many at Once</span><span class="progress-badge" data-chapter-badge="ch12">Unread</span></a></li>
+                <li><a href="ch13-observability.xhtml"><span>13 · Seeing Inside a Running System</span><span class="progress-badge" data-chapter-badge="ch13">Unread</span></a></li>
+                <li><a href="ch14-chaos-sre.xhtml"><span>14 · Breaking Things on Purpose</span><span class="progress-badge" data-chapter-badge="ch14">Unread</span></a></li>
+                <li><a href="ch15-time.xhtml"><span>15 · What Time Is It, Really</span><span class="progress-badge" data-chapter-badge="ch15">Unread</span></a></li>
+                <li><a href="ch16-twelve-factors.xhtml"><span>16 · The Twelve Factors</span><span class="progress-badge" data-chapter-badge="ch16">Unread</span></a></li>
+              </ol>
+            </nav>
+          </details>
+        </div>
+      </div>
+    </header>
+
+    <main class="chapter-layout">
+      <article class="chapter-prose">
+        <span class="chapter-kicker">Part I · Chapter 03 · GraphQL &amp; gRPC</span>
+        <h1>Ask for Exactly What You Need</h1>
+        <p class="chapter-subtitle">
+          How mobile constraints pushed teams from fixed trays to exact queries—and why internal
+          kitchen traffic traded readable text for tight binary packets.
+        </p>
+
+        <figure class="hero-figure">
+          <img
+            src="../assets/images/ch03-exact-tray.webp"
+            alt="Glowing silver waiter tray holding two exact small dishes in a darkened dining hall"
+            width="1280"
+            height="720"
+          />
+          <figcaption>
+            Fig. 03 — When every trip across a slow network costs latency and bytes, a silver tray
+            carrying only the two requested dishes outperforms eleven fixed platters.
+          </figcaption>
+        </figure>
+
+        <p>
+          REST’s fixed-resource contract served the desktop web wonderfully. On a wired office
+          connection, returning a full 6 KB author profile when a screen only needed a name barely
+          registered. Then smartphones arrived on congested 3G networks, and in 2012 Facebook
+          rebuilt its mobile news feed apps around a painful discovery: fixed endpoints forced
+          phones into two opposite traps at the same time.
+        </p>
+
+        <div class="metric-grid" aria-label="Chapter key metrics">
+          <div class="metric-card metric-card--coral">
+            <span class="metric-label">REST Waterfall</span>
+            <span class="metric-value">11 Trips · 61 KB</span>
+            <span class="metric-note">Separate calls plus unused fields returned on each hop</span>
+          </div>
+          <div class="metric-card metric-card--teal">
+            <span class="metric-label">GraphQL Query</span>
+            <span class="metric-value">1 Trip · 2 KB</span>
+            <span class="metric-note">Single request specifying the exact fields needed</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Wire Encoding</span>
+            <span class="metric-value">2 B vs 18 B</span>
+            <span class="metric-note">Protobuf binary tag + varint vs. verbose JSON text</span>
+          </div>
+        </div>
+
+        <h2>Overfetching and Underfetching</h2>
+        <p>
+          The first trap is <strong>overfetching</strong>: asking for a resource and receiving
+          dozens of fields the screen will immediately throw away—like ordering an entire tasting
+          platter just to eat one olive. The second trap is <strong>underfetching</strong>: a
+          single endpoint does not carry enough linked data, so the client has to chain follow-up
+          requests just to draw one view.
+        </p>
+        <p>
+          Consider rendering a single mobile screen that shows a user, their recent posts, and
+          each post’s comment count. With classic coarse REST endpoints, the phone may issue
+          <strong>11 separate round-trips</strong> and pull down <strong>61 KB</strong> of JSON
+          stuffed with timestamps, bios, avatar variants, and metadata nobody asked to render.
+        </p>
+
+        <h2>GraphQL: Writing the Exact Order Slip</h2>
+        <p>
+          Facebook’s answer in 2012 was <strong>GraphQL</strong>—a query language that flips the
+          contract around. Instead of the server deciding a fixed menu shape for every URL, the
+          client sends a single typed query describing the exact tree of fields it wants back.
+        </p>
+        <p>
+          The server resolves those relationships internally and responds in <strong>1 round-trip</strong>
+          with roughly <strong>2 KB</strong> of JSON matching the query’s shape field for field.
+          Nothing extra rides along in the bag, and no waterfall of follow-up requests stalls the
+          screen while a commuter waits for a signal between subway stops.
+        </p>
+
+        <h2>Inside the Kitchen: Google’s Stubby and gRPC</h2>
+        <p>
+          Between a phone and your front door, GraphQL and REST shine because human-readable JSON
+          is flexible and easy to debug. Deep inside a data center, however, machines talk to other
+          machines millions of times per second. There, repeating field names as quoted English
+          strings on every single packet wastes CPU cycles and bandwidth.
+        </p>
+        <p>
+          For over a decade, Google ran an internal remote procedure call framework called
+          <strong>Stubby</strong> to connect its services. In 2015, Google open-sourced its
+          next-generation successor: <strong>gRPC</strong>, built on top of HTTP/2 and
+          <strong>Protocol Buffers (Protobuf)</strong>.
+        </p>
+
+        <h2>2 Bytes vs. 18 Bytes on the Wire</h2>
+        <p>
+          Imagine sending a single small integer field—an age or a status flag—between two services.
+          In JSON, you send the field name, quotes, colon, spaces, digits, and braces:
+        </p>
+        <blockquote>
+          <p>
+            JSON: <code>{ "age": 34 }</code> — <strong>18 bytes</strong> (with typical formatting)
+          </p>
+        </blockquote>
+        <p>
+          In Protobuf, both sides compile from the same shared <code>.proto</code> schema, so the
+          wire message never repeats the word <code>"age"</code>. It sends a compact numeric field
+          tag and a binary integer:
+        </p>
+        <blockquote>
+          <p>
+            Protobuf: <code>0x08 0x22</code> — <strong>2 bytes</strong> (a 9× reduction for that field)
+          </p>
+        </blockquote>
+
+        <aside class="callout">
+          <span class="callout-title">Choosing the Right Wire Tool</span>
+          REST remains unbeatable for public, cacheable resources. GraphQL excels when diverse
+          mobile and web clients need flexible shapes in one round-trip. gRPC with Protobuf shines
+          for fast, strongly typed service-to-service calls inside your own infrastructure.
+        </aside>
+
+        <p>
+          Every contract trades readability, flexibility, and byte efficiency against each other.
+          Launch the race on the right to compare REST’s 11 trips against GraphQL’s single query,
+          then flip the encoding toggle to inspect the byte-by-byte contrast between JSON and
+          Protobuf.
+        </p>
+      </article>
+
+      <aside class="diagram-stage" aria-label="Interactive REST vs GraphQL and Protobuf diagram">
+        <div class="stage-card">
+          <div class="stage-header">
+            <h2 class="stage-title">Wire Shape · Trips &amp; Bytes</h2>
+            <span class="stage-badge stage-badge--amber">REST vs GraphQL</span>
+          </div>
+          <div class="canvas-viewport">
+            <canvas id="diagram-canvas" data-diagram="ch03" class="diagram-canvas"></canvas>
+          </div>
+          <div id="diagram-controls" class="control-bar controls-bar"></div>
+          <p class="stage-caption">
+            Race REST (11 trips, 61 KB) against GraphQL (1 trip, 2 KB), and toggle JSON (18 B)
+            against Protobuf binary encoding (2 B).
+          </p>
+        </div>
+      </aside>
+    </main>
+
+    <nav class="bottom-nav" aria-label="Chapter pagination">
+      <a class="pagination-card" href="ch02-rest.xhtml">
+        <span class="pagination-dir">← Previous</span>
+        <span class="pagination-title">02 · A Contract Between Programs</span>
+      </a>
+      <a class="pagination-card pagination-card--index" href="../index.xhtml">
+        <span class="pagination-dir">Chapter 03 of 16</span>
+        <span class="pagination-title">All Chapters</span>
+      </a>
+      <a class="pagination-card pagination-card--next" href="ch04-frameworks.xhtml">
+        <span class="pagination-dir">Next →</span>
+        <span class="pagination-title">04 · Frameworks That Shipped</span>
+      </a>
+    </nav>
+
+    <footer class="site-footer">
+      <span>The Hidden Kitchen · Interactive Backend Engineering Field Guide</span>
+      <span>XHTML5 · CSS3 · HTML5 Canvas · Zero External Dependencies</span>
+    </footer>
+
+    <script type="module" src="../assets/js/nav.js"></script>
+    <script type="module" src="../assets/js/diagrams/ch03-data-shape.js"></script>
+  </body>
+</html>

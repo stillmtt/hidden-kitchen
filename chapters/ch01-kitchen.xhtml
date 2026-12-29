@@ -1,0 +1,246 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en" lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Chapter 01: The Kitchen Behind the Restaurant — Auguste Escoffier's Savoy brigade, front vs. back of house, and the Receive, Validate, Store, Respond pipeline."
+    />
+    <title>Chapter 01: The Kitchen Behind the Restaurant — The Hidden Kitchen</title>
+    <link rel="stylesheet" href="../assets/css/tokens.css" />
+    <link rel="stylesheet" href="../assets/css/layout.css" />
+    <link rel="stylesheet" href="../assets/css/components.css" />
+  </head>
+  <body
+    class="site-shell"
+    data-chapter="ch01"
+    data-prev="../index.xhtml"
+    data-next="ch02-rest.xhtml"
+  >
+    <header class="top-nav">
+      <div class="top-nav-inner">
+        <a class="brand-link" href="../index.xhtml">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span>The Hidden Kitchen</span>
+        </a>
+        <div class="top-nav-actions">
+          <a class="nav-pill-link" href="../index.xhtml">← Directory</a>
+          <a class="nav-pill-link" href="ch02-rest.xhtml">Ch 02 →</a>
+          <details class="nav-drawer">
+            <summary class="nav-pill-link">Chapters (16) ▾</summary>
+            <nav class="nav-drawer-panel" aria-label="Chapter index">
+              <ol class="nav-drawer-list">
+                <li><a href="ch01-kitchen.xhtml" aria-current="page"><span>01 · The Kitchen Behind the Restaurant</span><span class="progress-badge" data-chapter-badge="ch01">Unread</span></a></li>
+                <li><a href="ch02-rest.xhtml"><span>02 · A Contract Between Programs</span><span class="progress-badge" data-chapter-badge="ch02">Unread</span></a></li>
+                <li><a href="ch03-graphql-grpc.xhtml"><span>03 · Ask for Exactly What You Need</span><span class="progress-badge" data-chapter-badge="ch03">Unread</span></a></li>
+                <li><a href="ch04-frameworks.xhtml"><span>04 · Frameworks That Shipped</span><span class="progress-badge" data-chapter-badge="ch04">Unread</span></a></li>
+                <li><a href="ch05-stateless.xhtml"><span>05 · Remembering Nothing</span><span class="progress-badge" data-chapter-badge="ch05">Unread</span></a></li>
+                <li><a href="ch06-redis-cache.xhtml"><span>06 · The Fast Shelf</span><span class="progress-badge" data-chapter-badge="ch06">Unread</span></a></li>
+                <li><a href="ch07-queues.xhtml"><span>07 · Take a Number</span><span class="progress-badge" data-chapter-badge="ch07">Unread</span></a></li>
+                <li><a href="ch08-kafka-log.xhtml"><span>08 · The Log That Remembers Everything</span><span class="progress-badge" data-chapter-badge="ch08">Unread</span></a></li>
+                <li><a href="ch09-microservices.xhtml"><span>09 · One Big Program or Many Small Ones</span><span class="progress-badge" data-chapter-badge="ch09">Unread</span></a></li>
+                <li><a href="ch10-serverless.xhtml"><span>10 · Servers You Never See</span><span class="progress-badge" data-chapter-badge="ch10">Unread</span></a></li>
+                <li><a href="ch11-idempotency.xhtml"><span>11 · Charging Only Once</span><span class="progress-badge" data-chapter-badge="ch11">Unread</span></a></li>
+                <li><a href="ch12-rate-limiting.xhtml"><span>12 · Not Too Many at Once</span><span class="progress-badge" data-chapter-badge="ch12">Unread</span></a></li>
+                <li><a href="ch13-observability.xhtml"><span>13 · Seeing Inside a Running System</span><span class="progress-badge" data-chapter-badge="ch13">Unread</span></a></li>
+                <li><a href="ch14-chaos-sre.xhtml"><span>14 · Breaking Things on Purpose</span><span class="progress-badge" data-chapter-badge="ch14">Unread</span></a></li>
+                <li><a href="ch15-time.xhtml"><span>15 · What Time Is It, Really</span><span class="progress-badge" data-chapter-badge="ch15">Unread</span></a></li>
+                <li><a href="ch16-twelve-factors.xhtml"><span>16 · The Twelve Factors</span><span class="progress-badge" data-chapter-badge="ch16">Unread</span></a></li>
+              </ol>
+            </nav>
+          </details>
+        </div>
+      </div>
+    </header>
+
+    <main class="chapter-layout">
+      <article class="chapter-prose">
+        <span class="chapter-kicker">Part I · Chapter 01 · Trust Boundary &amp; Validation</span>
+        <h1>The Kitchen Behind the Restaurant</h1>
+        <p class="chapter-subtitle">
+          Why every calm interface rests above a disciplined back room—and the four non-negotiable
+          steps every backend performs before it ever answers a request.
+        </p>
+
+        <figure class="hero-figure">
+          <img
+            src="../assets/images/ch01-savoy-kitchen.webp"
+            alt="1890s Savoy basement hotel kitchen brigade working under brass heat lamps beneath a calm dining room above"
+            width="1280"
+            height="720"
+          />
+          <figcaption>
+            Fig. 01 — Auguste Escoffier’s 1890s Savoy Hotel brigade: specialized stations hidden
+            below a dining room built to look effortless.
+          </figcaption>
+        </figure>
+
+        <p>
+          In the early 1890s, when guests stepped into the dining room of the Savoy Hotel in London,
+          the evening appeared almost eerily calm. Waiters glided between linen tables, crystal
+          remained full, and complex courses arrived warm at the exact moment a table expected
+          them. Nothing in the room suggested the heat, noise, and choreography unfolding one floor
+          down.
+        </p>
+        <p>
+          Beneath the floorboards stood the brigade de cuisine organized by Auguste Escoffier.
+          Before Escoffier, large hotel kitchens often functioned as chaotic workshops where a
+          single cook tried to chase an entire meal from start to finish. Escoffier divided the
+          labor into sharply defined stations—saucier, rôtisseur, garde-manger, pâtissier—coordinated
+          by a single ticket pass. The dining room was designed for clarity and comfort; the
+          basement kitchen was designed for throughput, accuracy, and control.
+        </p>
+
+        <div class="metric-grid" aria-label="Chapter key metrics">
+          <div class="metric-card">
+            <span class="metric-label">Verified Order</span>
+            <span class="metric-value">$12.25</span>
+            <span class="metric-note">Server-computed total from catalog price and tax rules</span>
+          </div>
+          <div class="metric-card metric-card--coral">
+            <span class="metric-label">Tampered Payload</span>
+            <span class="metric-value">$0.01</span>
+            <span class="metric-note">Client-supplied price rejected at the validation gate</span>
+          </div>
+          <div class="metric-card metric-card--teal">
+            <span class="metric-label">Core Pipeline</span>
+            <span class="metric-value">4 Stages</span>
+            <span class="metric-note">Receive → Validate → Store → Respond</span>
+          </div>
+        </div>
+
+        <h2>Front of House vs. Back of House</h2>
+        <p>
+          Modern software draws the same architectural boundary. The <strong>frontend</strong>—a
+          mobile app, a browser interface, a point-of-sale screen—is the dining room. It runs on
+          the guest’s own device, where typography, responsiveness, and clear feedback matter most.
+          Because it runs outside your building, you can never assume it stayed untouched.
+        </p>
+        <p>
+          The <strong>backend</strong> is the kitchen behind the swinging doors. It holds the real
+          recipes, the authoritative menu prices, the inventory counts, and the permanent ledger.
+          Every button tap that changes shared truth crosses the swinging door as a network
+          request—and waits at the pass for the kitchen to decide whether that order is valid,
+          affordable, and safe to record.
+        </p>
+
+        <h2>The Four Non-Negotiable Steps</h2>
+        <p>
+          Whether a backend serves a corner coffee shop or a global bank, almost every write
+          operation moves through the same four-stage pipeline:
+        </p>
+        <ol>
+          <li>
+            <strong>Receive:</strong> Accept the incoming HTTP request over the network, parse its
+            headers and body, and verify who is knocking at the door.
+          </li>
+          <li>
+            <strong>Validate:</strong> Treat every incoming byte as untrusted. Check field types,
+            confirm the item exists, verify permissions, and recalculate prices and totals from the
+            server’s own records.
+          </li>
+          <li>
+            <strong>Store:</strong> Write the confirmed state change into a durable database inside
+            a transaction so the record survives crashes, restarts, and concurrent edits.
+          </li>
+          <li>
+            <strong>Respond:</strong> Return a crisp status code and receipt describing exactly
+            what happened—never promising success until storage has safely committed.
+          </li>
+        </ol>
+
+        <h2>Why a $12.25 Coffee Cannot Become a 1¢ Order</h2>
+        <p>
+          Imagine a guest ordering two iced lattes and a croissant through a mobile app. On the
+          phone screen, the checkout summary displays <code>$12.25</code>. When the guest taps
+          <em>Place Order</em>, the app sends a request across the internet listing the item IDs and
+          quantities.
+        </p>
+        <p>
+          A careless backend might accept a <code>"total": 12.25</code> field straight from the
+          phone and charge it without checking. Anyone armed with a browser inspector or proxy tool
+          can edit that single field in transit to <code>"total": 0.01</code>. The dining room
+          happily forwards the scribbled slip; the swinging door is where the mistake happens.
+        </p>
+        <blockquote>
+          <p>
+            The client says <em>what</em> it wants. Only the server decides <em>what it costs</em>,
+            <em>whether it is allowed</em>, and <em>whether it actually happened</em>.
+          </p>
+        </blockquote>
+        <p>
+          A disciplined backend ignores client-calculated totals entirely. During the
+          <strong>Validate</strong> step, it looks up each SKU in its own database, multiplies by
+          the authoritative unit price, applies current tax rules, and computes <code>$12.25</code>
+          itself. If a tampered request claims the order costs <code>$0.01</code>, the kitchen
+          either rejects it with a clear <code>400</code>/<code>422</code> error or overrides the
+          untrusted field with the real catalog price before touching the ledger.
+        </p>
+
+        <aside class="callout">
+          <span class="callout-title">Key Rule · Trust Boundary</span>
+          Validation in the browser is a courtesy that helps honest users fix typos quickly.
+          Validation on the server is a security control that protects the ledger from modified
+          requests, stale apps, and direct API calls.
+        </aside>
+
+        <h2>Commit Before You Speak</h2>
+        <p>
+          Order of operations matters just as much as validation. In the final handoff from
+          <strong>Store</strong> to <strong>Respond</strong>, the backend waits for the database to
+          confirm durability—honoring ACID guarantees—before printing the receipt. If the network
+          drops mid-request or the power flickers before commit, the transaction rolls back cleanly
+          instead of leaving a ghost receipt with no ledger entry behind it.
+        </p>
+        <p>
+          Escoffier understood that a graceful dining room is never an accident. It is the visible
+          result of strict stations, a single pass, and rules enforced where guests cannot rewrite
+          them. Use the interactive pipeline beside this chapter to send both a valid
+          <code>$12.25</code> order and a tampered <code>1¢</code> payload through the kitchen.
+        </p>
+      </article>
+
+      <aside class="diagram-stage" aria-label="Interactive order pipeline diagram">
+        <div class="stage-card">
+          <div class="stage-header">
+            <h2 class="stage-title">Order Pipeline · Trust Boundary</h2>
+            <span class="stage-badge stage-badge--amber">Live Blueprint</span>
+          </div>
+          <div class="canvas-viewport">
+            <canvas id="diagram-canvas" data-diagram="ch01" class="diagram-canvas"></canvas>
+          </div>
+          <div id="diagram-controls" class="control-bar controls-bar"></div>
+          <p class="stage-caption">
+            Compare a legitimate $12.25 coffee order against a client-tampered $0.01 payload as
+            each packet traverses Receive → Validate → Store → Respond.
+          </p>
+        </div>
+      </aside>
+    </main>
+
+    <nav class="bottom-nav" aria-label="Chapter pagination">
+      <a class="pagination-card" href="../index.xhtml">
+        <span class="pagination-dir">← Previous</span>
+        <span class="pagination-title">Field Guide Directory</span>
+      </a>
+      <a class="pagination-card pagination-card--index" href="../index.xhtml">
+        <span class="pagination-dir">Chapter 01 of 16</span>
+        <span class="pagination-title">All Chapters</span>
+      </a>
+      <a class="pagination-card pagination-card--next" href="ch02-rest.xhtml">
+        <span class="pagination-dir">Next →</span>
+        <span class="pagination-title">02 · A Contract Between Programs</span>
+      </a>
+    </nav>
+
+    <footer class="site-footer">
+      <span>The Hidden Kitchen · Interactive Backend Engineering Field Guide</span>
+      <span>XHTML5 · CSS3 · HTML5 Canvas · Zero External Dependencies</span>
+    </footer>
+
+    <script type="module" src="../assets/js/nav.js"></script>
+    <script type="module" src="../assets/js/diagrams/ch01-order-pipeline.js"></script>
+  </body>
+</html>

@@ -1,0 +1,244 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en" lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Chapter 02: A Contract Between Programs — Roy Fielding, REST constraints, resources like /books/42 and /loans, HTTP verbs, JSON, and status codes."
+    />
+    <title>Chapter 02: A Contract Between Programs — The Hidden Kitchen</title>
+    <link rel="stylesheet" href="../assets/css/tokens.css" />
+    <link rel="stylesheet" href="../assets/css/layout.css" />
+    <link rel="stylesheet" href="../assets/css/components.css" />
+  </head>
+  <body
+    class="site-shell"
+    data-chapter="ch02"
+    data-prev="ch01-kitchen.xhtml"
+    data-next="ch03-graphql-grpc.xhtml"
+  >
+    <header class="top-nav">
+      <div class="top-nav-inner">
+        <a class="brand-link" href="../index.xhtml">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span>The Hidden Kitchen</span>
+        </a>
+        <div class="top-nav-actions">
+          <a class="nav-pill-link" href="ch01-kitchen.xhtml">← Ch 01</a>
+          <a class="nav-pill-link" href="ch03-graphql-grpc.xhtml">Ch 03 →</a>
+          <details class="nav-drawer">
+            <summary class="nav-pill-link">Chapters (16) ▾</summary>
+            <nav class="nav-drawer-panel" aria-label="Chapter index">
+              <ol class="nav-drawer-list">
+                <li><a href="ch01-kitchen.xhtml"><span>01 · The Kitchen Behind the Restaurant</span><span class="progress-badge" data-chapter-badge="ch01">Unread</span></a></li>
+                <li><a href="ch02-rest.xhtml" aria-current="page"><span>02 · A Contract Between Programs</span><span class="progress-badge" data-chapter-badge="ch02">Unread</span></a></li>
+                <li><a href="ch03-graphql-grpc.xhtml"><span>03 · Ask for Exactly What You Need</span><span class="progress-badge" data-chapter-badge="ch03">Unread</span></a></li>
+                <li><a href="ch04-frameworks.xhtml"><span>04 · Frameworks That Shipped</span><span class="progress-badge" data-chapter-badge="ch04">Unread</span></a></li>
+                <li><a href="ch05-stateless.xhtml"><span>05 · Remembering Nothing</span><span class="progress-badge" data-chapter-badge="ch05">Unread</span></a></li>
+                <li><a href="ch06-redis-cache.xhtml"><span>06 · The Fast Shelf</span><span class="progress-badge" data-chapter-badge="ch06">Unread</span></a></li>
+                <li><a href="ch07-queues.xhtml"><span>07 · Take a Number</span><span class="progress-badge" data-chapter-badge="ch07">Unread</span></a></li>
+                <li><a href="ch08-kafka-log.xhtml"><span>08 · The Log That Remembers Everything</span><span class="progress-badge" data-chapter-badge="ch08">Unread</span></a></li>
+                <li><a href="ch09-microservices.xhtml"><span>09 · One Big Program or Many Small Ones</span><span class="progress-badge" data-chapter-badge="ch09">Unread</span></a></li>
+                <li><a href="ch10-serverless.xhtml"><span>10 · Servers You Never See</span><span class="progress-badge" data-chapter-badge="ch10">Unread</span></a></li>
+                <li><a href="ch11-idempotency.xhtml"><span>11 · Charging Only Once</span><span class="progress-badge" data-chapter-badge="ch11">Unread</span></a></li>
+                <li><a href="ch12-rate-limiting.xhtml"><span>12 · Not Too Many at Once</span><span class="progress-badge" data-chapter-badge="ch12">Unread</span></a></li>
+                <li><a href="ch13-observability.xhtml"><span>13 · Seeing Inside a Running System</span><span class="progress-badge" data-chapter-badge="ch13">Unread</span></a></li>
+                <li><a href="ch14-chaos-sre.xhtml"><span>14 · Breaking Things on Purpose</span><span class="progress-badge" data-chapter-badge="ch14">Unread</span></a></li>
+                <li><a href="ch15-time.xhtml"><span>15 · What Time Is It, Really</span><span class="progress-badge" data-chapter-badge="ch15">Unread</span></a></li>
+                <li><a href="ch16-twelve-factors.xhtml"><span>16 · The Twelve Factors</span><span class="progress-badge" data-chapter-badge="ch16">Unread</span></a></li>
+              </ol>
+            </nav>
+          </details>
+        </div>
+      </div>
+    </header>
+
+    <main class="chapter-layout">
+      <article class="chapter-prose">
+        <span class="chapter-kicker">Part I · Chapter 02 · REST &amp; HTTP Semantics</span>
+        <h1>A Contract Between Programs</h1>
+        <p class="chapter-subtitle">
+          How Roy Fielding turned the architecture of the web into a predictable grammar of nouns,
+          verbs, lightweight payloads, and honest status codes.
+        </p>
+
+        <figure class="hero-figure">
+          <img
+            src="../assets/images/ch02-library-contract.webp"
+            alt="Town library desk with catalog cards and brass pneumatic tubes linking shelves to a central ledger"
+            width="1280"
+            height="720"
+          />
+          <figcaption>
+            Fig. 02 — Like a library desk with catalog cards and pneumatic tubes, REST maps every
+            request to a named resource and a small, shared set of verbs.
+          </figcaption>
+        </figure>
+
+        <p>
+          Once a kitchen knows how to guard its swinging door, it faces a second problem: how do
+          strangers’ programs talk to it without memorizing a private dialect for every service on
+          the internet? In 2000, computer scientist Roy Fielding answered that question in his
+          doctoral dissertation at UC Irvine by naming the architectural style that already powered
+          the early World Wide Web: <strong>Representational State Transfer</strong>, or
+          <strong>REST</strong>.
+        </p>
+        <p>
+          Fielding did not invent a new wire protocol. Instead, he described why HTTP worked so
+          remarkably well at planetary scale. When a client and server share a uniform contract—clear
+          addresses for things, standard verbs for actions, self-describing messages, and numeric
+          status codes—two teams who have never met can integrate reliably without coordinating every
+          edge case over email.
+        </p>
+
+        <div class="metric-grid" aria-label="Chapter key metrics">
+          <div class="metric-card">
+            <span class="metric-label">Core HTTP Verbs</span>
+            <span class="metric-value">4 Actions</span>
+            <span class="metric-note">GET · POST · PUT · DELETE over uniform nouns</span>
+          </div>
+          <div class="metric-card metric-card--teal">
+            <span class="metric-label">Success Codes</span>
+            <span class="metric-value">200 / 201</span>
+            <span class="metric-note">OK for reads &amp; updates · Created for new resources</span>
+          </div>
+          <div class="metric-card metric-card--coral">
+            <span class="metric-label">Error Codes</span>
+            <span class="metric-value">404 / 500</span>
+            <span class="metric-note">Client miss (Not Found) vs. server failure</span>
+          </div>
+        </div>
+
+        <h2>Resources Are Nouns, Not Actions</h2>
+        <p>
+          Think of a public library desk. Every book, patron, and active checkout already has a
+          stable catalog address. REST treats backend data the same way: URLs name
+          <strong>resources</strong> (nouns), not verbs. Rather than inventing sprawling endpoints
+          like <code>/getBookById</code> or <code>/createNewLoanNow</code>, a library API exposes
+          clean, predictable paths:
+        </p>
+        <ul>
+          <li><code>/books/42</code> — identifies the exact volume numbered 42 in the catalog.</li>
+          <li><code>/loans</code> — represents the collection of active book loans.</li>
+        </ul>
+        <p>
+          The URL tells you <em>what</em> you are addressing; the HTTP method tells you <em>what you
+          want to do</em> with it.
+        </p>
+
+        <h2>Four Verbs That Map to CRUD</h2>
+        <p>
+          By pairing those nouns with standard HTTP verbs, a small vocabulary covers the entire
+          lifecycle of a resource:
+        </p>
+        <ul>
+          <li>
+            <strong><code>GET /books/42</code></strong> — Read the catalog card without changing
+            anything on the shelf. Safe and repeatable.
+          </li>
+          <li>
+            <strong><code>POST /loans</code></strong> — Create a new loan record in the ledger
+            when a patron checks out a book.
+          </li>
+          <li>
+            <strong><code>PUT /books/42</code></strong> — Replace the record for book 42 with the
+            updated representation supplied in the request body.
+          </li>
+          <li>
+            <strong><code>DELETE /loans/9</code></strong> — Remove an existing loan once the book
+            returns to the desk.
+          </li>
+        </ul>
+
+        <h2>JSON: A Slip Both Sides Can Read</h2>
+        <p>
+          When the pneumatic tube returns a catalog card from the stacks, both programs need a
+          format that is compact, unambiguous, and easy to inspect. On modern REST APIs, that role
+          belongs to <strong>JSON</strong> (JavaScript Object Notation)—plain-text key-value pairs
+          such as:
+        </p>
+        <blockquote>
+          <p>
+            <code>{ "id": 42, "title": "Designing Data-Intensive Systems", "available": true }</code>
+          </p>
+        </blockquote>
+        <p>
+          Unlike opaque binary dumps tied to a single programming language, JSON can be read by a
+          Python script, a mobile Swift app, a browser, or a tired engineer scanning logs at
+          midnight.
+        </p>
+
+        <h2>Status Codes: Honest Answers in Three Digits</h2>
+        <p>
+          A well-mannered API never forces the client to guess whether a request succeeded by
+          scanning prose inside the body. HTTP attaches a three-digit status code to every
+          response:
+        </p>
+        <ul>
+          <li><code>200 OK</code> — The request succeeded and the response carries the representation.</li>
+          <li><code>201 Created</code> — A <code>POST</code> created a brand-new resource (for example, a new loan record).</li>
+          <li><code>404 Not Found</code> — The client asked for a resource like <code>/books/999</code> that does not exist in the catalog.</li>
+          <li><code>500 Internal Server Error</code> — The client followed the contract, but something broke inside the kitchen itself.</li>
+        </ul>
+
+        <aside class="callout">
+          <span class="callout-title">Stateless Contract</span>
+          A key REST constraint is statelessness: every request must carry everything the server
+          needs to understand it—authentication token, target resource, and payload—without relying
+          on hidden memory from an earlier call.
+        </aside>
+
+        <p>
+          That strict separation of blame—<code>4xx</code> when the request is at fault,
+          <code>5xx</code> when the server is—lets browsers, caches, load balancers, and monitoring
+          alerts cooperate automatically across the web. Try issuing <code>GET</code>,
+          <code>POST</code>, <code>PUT</code>, and <code>DELETE</code> requests against
+          <code>/books/42</code> and <code>/loans</code> in the interactive library stage to watch
+          each contract response unfold.
+        </p>
+      </article>
+
+      <aside class="diagram-stage" aria-label="Interactive REST library diagram">
+        <div class="stage-card">
+          <div class="stage-header">
+            <h2 class="stage-title">RESTful Library · HTTP Contract</h2>
+            <span class="stage-badge">GET · POST · PUT · DELETE</span>
+          </div>
+          <div class="canvas-viewport">
+            <canvas id="diagram-canvas" data-diagram="ch02" class="diagram-canvas"></canvas>
+          </div>
+          <div id="diagram-controls" class="control-bar controls-bar"></div>
+          <p class="stage-caption">
+            Dispatch HTTP verbs against /books/42 and /loans to inspect JSON payloads and resulting
+            200, 201, 404, and 500 status codes.
+          </p>
+        </div>
+      </aside>
+    </main>
+
+    <nav class="bottom-nav" aria-label="Chapter pagination">
+      <a class="pagination-card" href="ch01-kitchen.xhtml">
+        <span class="pagination-dir">← Previous</span>
+        <span class="pagination-title">01 · The Kitchen Behind the Restaurant</span>
+      </a>
+      <a class="pagination-card pagination-card--index" href="../index.xhtml">
+        <span class="pagination-dir">Chapter 02 of 16</span>
+        <span class="pagination-title">All Chapters</span>
+      </a>
+      <a class="pagination-card pagination-card--next" href="ch03-graphql-grpc.xhtml">
+        <span class="pagination-dir">Next →</span>
+        <span class="pagination-title">03 · Ask for Exactly What You Need</span>
+      </a>
+    </nav>
+
+    <footer class="site-footer">
+      <span>The Hidden Kitchen · Interactive Backend Engineering Field Guide</span>
+      <span>XHTML5 · CSS3 · HTML5 Canvas · Zero External Dependencies</span>
+    </footer>
+
+    <script type="module" src="../assets/js/nav.js"></script>
+    <script type="module" src="../assets/js/diagrams/ch02-rest-library.js"></script>
+  </body>
+</html>

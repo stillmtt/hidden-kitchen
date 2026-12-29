@@ -1,0 +1,236 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en" lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Chapter 04: Frameworks That Shipped — DHH and Ruby on Rails, DRY, Convention over Configuration, MVC (Router, Controller, Model, View), and Django's auto-admin."
+    />
+    <title>Chapter 04: Frameworks That Shipped — The Hidden Kitchen</title>
+    <link rel="stylesheet" href="../assets/css/tokens.css" />
+    <link rel="stylesheet" href="../assets/css/layout.css" />
+    <link rel="stylesheet" href="../assets/css/components.css" />
+  </head>
+  <body
+    class="site-shell"
+    data-chapter="ch04"
+    data-prev="ch03-graphql-grpc.xhtml"
+    data-next="ch05-stateless.xhtml"
+  >
+    <header class="top-nav">
+      <div class="top-nav-inner">
+        <a class="brand-link" href="../index.xhtml">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span>The Hidden Kitchen</span>
+        </a>
+        <div class="top-nav-actions">
+          <a class="nav-pill-link" href="ch03-graphql-grpc.xhtml">← Ch 03</a>
+          <a class="nav-pill-link" href="ch05-stateless.xhtml">Ch 05 →</a>
+          <details class="nav-drawer">
+            <summary class="nav-pill-link">Chapters (16) ▾</summary>
+            <nav class="nav-drawer-panel" aria-label="Chapter index">
+              <ol class="nav-drawer-list">
+                <li><a href="ch01-kitchen.xhtml"><span>01 · The Kitchen Behind the Restaurant</span><span class="progress-badge" data-chapter-badge="ch01">Unread</span></a></li>
+                <li><a href="ch02-rest.xhtml"><span>02 · A Contract Between Programs</span><span class="progress-badge" data-chapter-badge="ch02">Unread</span></a></li>
+                <li><a href="ch03-graphql-grpc.xhtml"><span>03 · Ask for Exactly What You Need</span><span class="progress-badge" data-chapter-badge="ch03">Unread</span></a></li>
+                <li><a href="ch04-frameworks.xhtml" aria-current="page"><span>04 · Frameworks That Shipped</span><span class="progress-badge" data-chapter-badge="ch04">Unread</span></a></li>
+                <li><a href="ch05-stateless.xhtml"><span>05 · Remembering Nothing</span><span class="progress-badge" data-chapter-badge="ch05">Unread</span></a></li>
+                <li><a href="ch06-redis-cache.xhtml"><span>06 · The Fast Shelf</span><span class="progress-badge" data-chapter-badge="ch06">Unread</span></a></li>
+                <li><a href="ch07-queues.xhtml"><span>07 · Take a Number</span><span class="progress-badge" data-chapter-badge="ch07">Unread</span></a></li>
+                <li><a href="ch08-kafka-log.xhtml"><span>08 · The Log That Remembers Everything</span><span class="progress-badge" data-chapter-badge="ch08">Unread</span></a></li>
+                <li><a href="ch09-microservices.xhtml"><span>09 · One Big Program or Many Small Ones</span><span class="progress-badge" data-chapter-badge="ch09">Unread</span></a></li>
+                <li><a href="ch10-serverless.xhtml"><span>10 · Servers You Never See</span><span class="progress-badge" data-chapter-badge="ch10">Unread</span></a></li>
+                <li><a href="ch11-idempotency.xhtml"><span>11 · Charging Only Once</span><span class="progress-badge" data-chapter-badge="ch11">Unread</span></a></li>
+                <li><a href="ch12-rate-limiting.xhtml"><span>12 · Not Too Many at Once</span><span class="progress-badge" data-chapter-badge="ch12">Unread</span></a></li>
+                <li><a href="ch13-observability.xhtml"><span>13 · Seeing Inside a Running System</span><span class="progress-badge" data-chapter-badge="ch13">Unread</span></a></li>
+                <li><a href="ch14-chaos-sre.xhtml"><span>14 · Breaking Things on Purpose</span><span class="progress-badge" data-chapter-badge="ch14">Unread</span></a></li>
+                <li><a href="ch15-time.xhtml"><span>15 · What Time Is It, Really</span><span class="progress-badge" data-chapter-badge="ch15">Unread</span></a></li>
+                <li><a href="ch16-twelve-factors.xhtml"><span>16 · The Twelve Factors</span><span class="progress-badge" data-chapter-badge="ch16">Unread</span></a></li>
+              </ol>
+            </nav>
+          </details>
+        </div>
+      </div>
+    </header>
+
+    <main class="chapter-layout">
+      <article class="chapter-prose">
+        <span class="chapter-kicker">Part I · Chapter 04 · MVC &amp; Conventions</span>
+        <h1>Frameworks That Shipped</h1>
+        <p class="chapter-subtitle">
+          How Rails and Django replaced pages of repetitive plumbing with sensible defaults, clear
+          stations, and tools extracted directly from real deadlines.
+        </p>
+
+        <figure class="hero-figure">
+          <img
+            src="../assets/images/ch04-frameworks.webp"
+            alt="Architect drafting table with modular wooden kitchen stations arranged neatly on a blueprint grid"
+            width="1280"
+            height="720"
+          />
+          <figcaption>
+            Fig. 04 — A good web framework works like a modular kitchen floorplan: every station
+            has a predictable place before the first dish is cooked.
+          </figcaption>
+        </figure>
+
+        <p>
+          By the early 2000s, building a database-backed web application often meant spending weeks
+          wiring XML configuration files, hand-rolling URL parsers, and rewriting the same security
+          checks before a single product feature existed. Two teams working under tight real-world
+          deadlines independently proved there was a calmer way: extract a working kitchen from an
+          actual restaurant instead of designing one in the abstract.
+        </p>
+
+        <div class="metric-grid" aria-label="Chapter key metrics">
+          <div class="metric-card">
+            <span class="metric-label">Rails Origin</span>
+            <span class="metric-value">2004 · DHH</span>
+            <span class="metric-note">Extracted from Basecamp around DRY &amp; conventions</span>
+          </div>
+          <div class="metric-card metric-card--teal">
+            <span class="metric-label">Architecture</span>
+            <span class="metric-value">4 MVC Roles</span>
+            <span class="metric-note">Router → Controller → Model → View</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Django Origin</span>
+            <span class="metric-value">2005 · News</span>
+            <span class="metric-note">Lawrence Journal-World with instant auto-admin</span>
+          </div>
+        </div>
+
+        <h2>DHH, Ruby on Rails, and Two Guiding Rules</h2>
+        <p>
+          In 2004, David Heinemeier Hansson (DHH) extracted <strong>Ruby on Rails</strong> from
+          Basecamp, a project-management app he was building as a small team. Rails gained explosive
+          momentum because it encoded two stubbornly practical principles directly into the
+          framework:
+        </p>
+        <ul>
+          <li>
+            <strong>Don’t Repeat Yourself (DRY):</strong> Every piece of knowledge should have one
+            authoritative home. Change a database column once, and the model layer picks it up
+            without updating three separate mapping files.
+          </li>
+          <li>
+            <strong>Convention over Configuration:</strong> Instead of forcing engineers to declare
+            where every file lives, Rails assumes sensible defaults. A <code>Book</code> model
+            automatically looks for a <code>books</code> table unless you explicitly say otherwise.
+          </li>
+        </ul>
+        <p>
+          Those two rules eliminated hundreds of routine decisions. New developers could join a
+          Rails codebase on Monday morning and immediately recognize where routes, queries, and
+          templates lived.
+        </p>
+
+        <h2>Inside MVC: Router → Controller → Model → View</h2>
+        <p>
+          Both Rails and Django organize request handling around the
+          <strong>Model–View–Controller (MVC)</strong> separation of duties—Django labels the pair
+          slightly differently (Model–Template–View), yet the request journey follows the same four
+          clean stations:
+        </p>
+        <ol>
+          <li>
+            <strong>Router:</strong> Reads the incoming URL and HTTP verb (for instance,
+            <code>GET /books/42</code>) and directs the ticket to the right handler.
+          </li>
+          <li>
+            <strong>Controller:</strong> Coordinates the request—checking authorization, reading
+            parameters, asking the Model for data, and selecting how to answer.
+          </li>
+          <li>
+            <strong>Model:</strong> Encapsulates business rules, validation, and database queries
+            so SQL and invariants stay out of templates.
+          </li>
+          <li>
+            <strong>View:</strong> Formats the final response—rendering HTML for a browser or
+            serializing JSON for an API client.
+          </li>
+        </ol>
+
+        <h2>Django and the Newsroom Auto-Admin</h2>
+        <p>
+          Meanwhile, in Lawrence, Kansas, developers Adrian Holovaty and Simon Willison were
+          building websites for the <strong>Lawrence Journal-World</strong> newspaper on unforgiving
+          publication deadlines. Reporters needed a clean back-office interface to publish stories,
+          photos, and event listings <em>before</em> the evening edition went out—never two weeks
+          later.
+        </p>
+        <p>
+          When they open-sourced <strong>Django</strong> in 2005, its signature feature felt almost
+          magical: the <strong>auto-admin</strong>. Define your data models once, and Django
+          immediately generated a polished, permission-aware editorial dashboard for creating,
+          filtering, and editing records. What used to consume a sprint of hand-coded forms became
+          a built-in station ready on day one.
+        </p>
+
+        <blockquote>
+          <p>
+            Great frameworks do not remove engineering judgment; they reserve it for the problems
+            unique to your product instead of the plumbing every app shares.
+          </p>
+        </blockquote>
+
+        <aside class="callout">
+          <span class="callout-title">Security by Default</span>
+          Beyond speed, mature frameworks quietly bake in defenses—parameterized queries against
+          SQL injection, CSRF tokens, output escaping, and session signing—so small teams inherit
+          years of hard-won operational lessons automatically.
+        </aside>
+
+        <p>
+          With a sturdy framework floorplan in place, a single server can ship remarkable software.
+          In Part II, we step past a single machine and ask what happens when traffic grows large
+          enough that one kitchen is no longer enough. First, trace a live request through Router,
+          Controller, Model, and View in the interactive stage beside this chapter.
+        </p>
+      </article>
+
+      <aside class="diagram-stage" aria-label="Interactive MVC flow diagram">
+        <div class="stage-card">
+          <div class="stage-header">
+            <h2 class="stage-title">MVC Pipeline · Rails &amp; Django</h2>
+            <span class="stage-badge">Router → View</span>
+          </div>
+          <div class="canvas-viewport">
+            <canvas id="diagram-canvas" data-diagram="ch04" class="diagram-canvas"></canvas>
+          </div>
+          <div id="diagram-controls" class="control-bar controls-bar"></div>
+          <p class="stage-caption">
+            Step a request through Router → Controller → Model → View and compare how Rails and
+            Django wire each station by convention.
+          </p>
+        </div>
+      </aside>
+    </main>
+
+    <nav class="bottom-nav" aria-label="Chapter pagination">
+      <a class="pagination-card" href="ch03-graphql-grpc.xhtml">
+        <span class="pagination-dir">← Previous</span>
+        <span class="pagination-title">03 · Ask for Exactly What You Need</span>
+      </a>
+      <a class="pagination-card pagination-card--index" href="../index.xhtml">
+        <span class="pagination-dir">Chapter 04 of 16</span>
+        <span class="pagination-title">All Chapters</span>
+      </a>
+      <a class="pagination-card pagination-card--next" href="ch05-stateless.xhtml">
+        <span class="pagination-dir">Next →</span>
+        <span class="pagination-title">05 · Remembering Nothing</span>
+      </a>
+    </nav>
+
+    <footer class="site-footer">
+      <span>The Hidden Kitchen · Interactive Backend Engineering Field Guide</span>
+      <span>XHTML5 · CSS3 · HTML5 Canvas · Zero External Dependencies</span>
+    </footer>
+
+    <script type="module" src="../assets/js/nav.js"></script>
+    <script type="module" src="../assets/js/diagrams/ch04-mvc-flow.js"></script>
+  </body>
+</html>
