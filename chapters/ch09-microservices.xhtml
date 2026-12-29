@@ -1,0 +1,231 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en" lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Chapter 09: One Big Program or Many Small Ones — Amazon's API mandate, monoliths vs. food-hall microservices, Conway's Law, and compounding availability math."
+    />
+    <title>Chapter 09: One Big Program or Many Small Ones — The Hidden Kitchen</title>
+    <link rel="stylesheet" href="../assets/css/tokens.css" />
+    <link rel="stylesheet" href="../assets/css/layout.css" />
+    <link rel="stylesheet" href="../assets/css/components.css" />
+  </head>
+  <body
+    class="site-shell"
+    data-chapter="ch09"
+    data-prev="ch08-kafka-log.xhtml"
+    data-next="ch10-serverless.xhtml"
+  >
+    <header class="top-nav">
+      <div class="top-nav-inner">
+        <a class="brand-link" href="../index.xhtml">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span>The Hidden Kitchen</span>
+        </a>
+        <div class="top-nav-actions">
+          <a class="nav-pill-link" href="ch08-kafka-log.xhtml">← Ch 08</a>
+          <a class="nav-pill-link" href="ch10-serverless.xhtml">Ch 10 →</a>
+          <details class="nav-drawer">
+            <summary class="nav-pill-link">Chapters (16) ▾</summary>
+            <nav class="nav-drawer-panel" aria-label="Chapter index">
+              <ol class="nav-drawer-list">
+                <li><a href="ch01-kitchen.xhtml"><span>01 · The Kitchen Behind the Restaurant</span><span class="progress-badge" data-chapter-badge="ch01">Unread</span></a></li>
+                <li><a href="ch02-rest.xhtml"><span>02 · A Contract Between Programs</span><span class="progress-badge" data-chapter-badge="ch02">Unread</span></a></li>
+                <li><a href="ch03-graphql-grpc.xhtml"><span>03 · Ask for Exactly What You Need</span><span class="progress-badge" data-chapter-badge="ch03">Unread</span></a></li>
+                <li><a href="ch04-frameworks.xhtml"><span>04 · Frameworks That Shipped</span><span class="progress-badge" data-chapter-badge="ch04">Unread</span></a></li>
+                <li><a href="ch05-stateless.xhtml"><span>05 · Remembering Nothing</span><span class="progress-badge" data-chapter-badge="ch05">Unread</span></a></li>
+                <li><a href="ch06-redis-cache.xhtml"><span>06 · The Fast Shelf</span><span class="progress-badge" data-chapter-badge="ch06">Unread</span></a></li>
+                <li><a href="ch07-queues.xhtml"><span>07 · Take a Number</span><span class="progress-badge" data-chapter-badge="ch07">Unread</span></a></li>
+                <li><a href="ch08-kafka-log.xhtml"><span>08 · The Log That Remembers Everything</span><span class="progress-badge" data-chapter-badge="ch08">Unread</span></a></li>
+                <li><a href="ch09-microservices.xhtml" aria-current="page"><span>09 · One Big Program or Many Small Ones</span><span class="progress-badge" data-chapter-badge="ch09">Unread</span></a></li>
+                <li><a href="ch10-serverless.xhtml"><span>10 · Servers You Never See</span><span class="progress-badge" data-chapter-badge="ch10">Unread</span></a></li>
+                <li><a href="ch11-idempotency.xhtml"><span>11 · Charging Only Once</span><span class="progress-badge" data-chapter-badge="ch11">Unread</span></a></li>
+                <li><a href="ch12-rate-limiting.xhtml"><span>12 · Not Too Many at Once</span><span class="progress-badge" data-chapter-badge="ch12">Unread</span></a></li>
+                <li><a href="ch13-observability.xhtml"><span>13 · Seeing Inside a Running System</span><span class="progress-badge" data-chapter-badge="ch13">Unread</span></a></li>
+                <li><a href="ch14-chaos-sre.xhtml"><span>14 · Breaking Things on Purpose</span><span class="progress-badge" data-chapter-badge="ch14">Unread</span></a></li>
+                <li><a href="ch15-time.xhtml"><span>15 · What Time Is It, Really</span><span class="progress-badge" data-chapter-badge="ch15">Unread</span></a></li>
+                <li><a href="ch16-twelve-factors.xhtml"><span>16 · The Twelve Factors</span><span class="progress-badge" data-chapter-badge="ch16">Unread</span></a></li>
+              </ol>
+            </nav>
+          </details>
+        </div>
+      </div>
+    </header>
+
+    <main class="chapter-layout">
+      <article class="chapter-prose">
+        <span class="chapter-kicker">Part III · Chapter 09 · Monoliths &amp; Microservices</span>
+        <h1>One Big Program or Many Small Ones</h1>
+        <p class="chapter-subtitle">
+          How Amazon’s famous service mandate reshaped modern software—and why splitting one
+          kitchen into a food hall trades simplicity for team autonomy and compounding failure math.
+        </p>
+
+        <figure class="hero-figure">
+          <img
+            src="../assets/images/ch09-food-hall.webp"
+            alt="Cutaway architectural view comparing one monumental stone kitchen against a lively night-market food hall of independent stalls"
+            width="1280"
+            height="720"
+          />
+          <figcaption>
+            Fig. 09 — A single monumental kitchen versus a food hall of autonomous stalls: every
+            wall you build creates independence, coordination overhead, and a new doorway that can
+            fail.
+          </figcaption>
+        </figure>
+
+        <p>
+          Sometime around 2002, an internal memo circulated inside Amazon. Its details became public
+          years later, in 2011, when engineer Steve Yegge inadvertently posted an essay about
+          software platforms to the public internet. According to Yegge’s account, the mandate was
+          blunt: every team would expose its data and functionality through service interfaces,
+          teams would communicate exclusively through those interfaces, and no direct database
+          peeking or shared back doors would be tolerated.
+        </p>
+        <p>
+          Every interface had to be designed as if it might one day be used by strangers outside the
+          company. What began as an organizational survival tactic—keeping hundreds of engineers
+          from tripping over one giant codebase—quietly laid the groundwork for both modern cloud
+          services and the industry’s long debate over <strong>monoliths</strong> versus
+          <strong>microservices</strong>.
+        </p>
+
+        <div class="metric-grid" aria-label="Chapter key metrics">
+          <div class="metric-card">
+            <span class="metric-label">Single Service SLO</span>
+            <span class="metric-value">99.9%</span>
+            <span class="metric-note">≈ 43.2 minutes of downtime per 30-day month</span>
+          </div>
+          <div class="metric-card metric-card--coral">
+            <span class="metric-label">5 Chained Services</span>
+            <span class="metric-value">99.5%</span>
+            <span class="metric-note">0.999⁵ ≈ 0.9950 (≈ 3.6 hours down per month)</span>
+          </div>
+          <div class="metric-card metric-card--teal">
+            <span class="metric-label">In-Process vs. Hop</span>
+            <span class="metric-value">ns vs. ms</span>
+            <span class="metric-note">Function calls share memory; RPCs cross the wire</span>
+          </div>
+        </div>
+
+        <h2>One Grand Kitchen vs. a Food Hall</h2>
+        <p>
+          A <strong>monolith</strong> is a single monumental kitchen. All stations—orders,
+          inventory, billing, receipts, and notifications—live inside one building, compiled into
+          one deployable artifact, sharing one main pantry (database). Passing a plate from the
+          grill to the plating counter is as fast as handing it across a steel table: a function
+          call in memory takes nanoseconds and cannot fail because a courier lost the address.
+        </p>
+        <p>
+          <strong>Microservices</strong> reorganize that building into a night-market food hall.
+          The ramen stall owns its broth pot and cash box; the taco stall owns its griddle and
+          ledger; the bakery owns its oven. Each stall can choose the tools that fit its craft,
+          upgrade its menu on its own schedule, and hire extra cooks during its personal rush hour
+          without remodeling the entire hall.
+        </p>
+        <p>
+          Yet the moment a single dinner order requires one bowl from ramen, two tacos, and a
+          pastry, you stop passing plates across a table and start sending runners down crowded
+          corridors. Every runner can be delayed, mishear an order, or find a stall temporarily
+          closed.
+        </p>
+
+        <h2>Conway’s Law: Architecture Mirrors the Org Chart</h2>
+        <p>
+          Why do growing companies accept that extra friction? In 1967, programmer Melvin Conway
+          observed a pattern so reliable it became a law of software design:
+        </p>
+        <blockquote>
+          <p>
+            Organizations that design systems are constrained to produce designs which are copies
+            of the communication structures of those organizations.
+          </p>
+        </blockquote>
+        <p>
+          When five engineers sit around one table, a monolith feels effortless. When five hundred
+          engineers are split into sixty teams, a single shared deployment pipeline becomes a
+          traffic jam where one broken change blocks fifty-nine unrelated squads. Splitting the
+          system along clean team boundaries is less about raw computer science and more about
+          letting people ship safely without needing a town hall meeting before every deploy.
+        </p>
+
+        <h2>The Hidden Tax of Compounding Availability</h2>
+        <p>
+          Distributed boundaries also introduce unforgiving arithmetic. Suppose every stall in the
+          food hall is remarkably reliable—available <strong>99.9%</strong> of the time. If a
+          single checkout request must call five services in sequence (authentication, catalog,
+          inventory, payment, and receipt) and succeeds only when all five answer, the overall
+          availability multiplies:
+        </p>
+        <p>
+          <code>0.999 × 0.999 × 0.999 × 0.999 × 0.999 = 0.999⁵ ≈ 0.9950</code>
+        </p>
+        <p>
+          Five “three-nines” services chained synchronously produce a <strong>99.5%</strong>
+          experience. That single half-percentage-point drop multiplies monthly downtime fivefold,
+          from roughly 43 minutes to <strong>3.6 hours</strong>. The more synchronous hops sit on
+          your critical path, the more fragile the whole chain becomes—unless you add timeouts,
+          fallbacks, caching, or asynchronous decoupling.
+        </p>
+
+        <aside class="callout">
+          <span class="callout-title">Modular Monolith · The Quiet Middle Ground</span>
+          Most teams do not need a food hall on day one. A <strong>modular monolith</strong> keeps
+          clean internal walls—separate modules, explicit interfaces, no careless cross-reaching—all
+          inside a single deployable program. When a specific module genuinely outgrows its
+          neighbors in scale or team ownership, you can extract it along a seam that already exists.
+        </aside>
+
+        <p>
+          Use the interactive diagram beside this chapter to switch between a single monolith and a
+          five-service food hall, adjust per-service availability, and watch how synchronous hops
+          compound into end-to-end uptime.
+        </p>
+      </article>
+
+      <aside class="diagram-stage" aria-label="Interactive monolith vs microservices diagram">
+        <div class="stage-card">
+          <div class="stage-header">
+            <h2 class="stage-title">Monolith vs. Food Hall SLO</h2>
+            <span class="stage-badge stage-badge--amber">0.999⁵ = 99.5%</span>
+          </div>
+          <div class="canvas-viewport">
+            <canvas id="diagram-canvas" data-diagram="ch09" class="diagram-canvas"></canvas>
+          </div>
+          <div id="diagram-controls" class="control-bar controls-bar"></div>
+          <p class="stage-caption">
+            Toggle between a single monolith and a five-service food hall, tune individual service
+            uptime, and observe how each synchronous network hop compounds failure risk.
+          </p>
+        </div>
+      </aside>
+    </main>
+
+    <nav class="bottom-nav" aria-label="Chapter pagination">
+      <a class="pagination-card" href="ch08-kafka-log.xhtml">
+        <span class="pagination-dir">← Previous</span>
+        <span class="pagination-title">08 · The Log That Remembers Everything</span>
+      </a>
+      <a class="pagination-card pagination-card--index" href="../index.xhtml">
+        <span class="pagination-dir">Chapter 09 of 16</span>
+        <span class="pagination-title">All Chapters</span>
+      </a>
+      <a class="pagination-card pagination-card--next" href="ch10-serverless.xhtml">
+        <span class="pagination-dir">Next →</span>
+        <span class="pagination-title">10 · Servers You Never See</span>
+      </a>
+    </nav>
+
+    <footer class="site-footer">
+      <span>The Hidden Kitchen · Interactive Backend Engineering Field Guide</span>
+      <span>XHTML5 · CSS3 · HTML5 Canvas · Zero External Dependencies</span>
+    </footer>
+
+    <script type="module" src="../assets/js/nav.js"></script>
+    <script type="module" src="../assets/js/diagrams/ch09-monolith-services.js"></script>
+  </body>
+</html>
