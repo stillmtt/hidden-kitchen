@@ -750,7 +750,7 @@ select.control-select {
 }
 
 /* --------------------------------------------------------------------------
-   6. Cover Directory Cards & Reading Progress Badges (index.xhtml)
+   6. Cover Directory Cards & Reading Progress Badges (index.html)
    -------------------------------------------------------------------------- */
 .progress-panel {
   padding: var(--space-5);

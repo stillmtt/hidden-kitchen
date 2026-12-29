@@ -31,8 +31,8 @@ const FACTORS = Object.freeze([
     layerBadge: 'CODE & BUILD PIPELINE',
     rule: 'One version-controlled repo produces many immutable deploys.',
     chapters: [
-      { code: 'Ch 01', title: 'The Kitchen Behind the Restaurant', file: 'ch01-kitchen.xhtml' },
-      { code: 'Ch 04', title: 'Frameworks That Shipped', file: 'ch04-frameworks.xhtml' }
+      { code: 'Ch 01', title: 'The Kitchen Behind the Restaurant', file: 'ch01-kitchen.html' },
+      { code: 'Ch 04', title: 'Frameworks That Shipped', file: 'ch04-frameworks.html' }
     ]
   },
   {
@@ -44,8 +44,8 @@ const FACTORS = Object.freeze([
     layerBadge: 'EXPLICIT MANIFEST & ISOLATION',
     rule: 'Declare & lock exact packages; never rely on implicit host globals.',
     chapters: [
-      { code: 'Ch 04', title: 'Frameworks That Shipped', file: 'ch04-frameworks.xhtml' },
-      { code: 'Ch 10', title: 'Servers You Never See', file: 'ch10-serverless.xhtml' }
+      { code: 'Ch 04', title: 'Frameworks That Shipped', file: 'ch04-frameworks.html' },
+      { code: 'Ch 10', title: 'Servers You Never See', file: 'ch10-serverless.html' }
     ]
   },
   {
@@ -57,8 +57,8 @@ const FACTORS = Object.freeze([
     layerBadge: 'ENVIRONMENT CONFIG (ENV)',
     rule: 'Inject URLs, credentials, and per-deploy knobs via environment vars.',
     chapters: [
-      { code: 'Ch 05', title: 'Remembering Nothing', file: 'ch05-stateless.xhtml' },
-      { code: 'Ch 01', title: 'The Kitchen Behind the Restaurant', file: 'ch01-kitchen.xhtml' }
+      { code: 'Ch 05', title: 'Remembering Nothing', file: 'ch05-stateless.html' },
+      { code: 'Ch 01', title: 'The Kitchen Behind the Restaurant', file: 'ch01-kitchen.html' }
     ]
   },
   {
@@ -70,9 +70,9 @@ const FACTORS = Object.freeze([
     layerBadge: 'ATTACHED BACKING SERVICES',
     rule: 'Treat DBs, Redis caches, and Kafka brokers as swappable URL resources.',
     chapters: [
-      { code: 'Ch 06', title: 'The Fast Shelf', file: 'ch06-redis-cache.xhtml' },
-      { code: 'Ch 08', title: 'The Log That Remembers Everything', file: 'ch08-kafka-log.xhtml' },
-      { code: 'Ch 02', title: 'A Contract Between Programs', file: 'ch02-rest.xhtml' }
+      { code: 'Ch 06', title: 'The Fast Shelf', file: 'ch06-redis-cache.html' },
+      { code: 'Ch 08', title: 'The Log That Remembers Everything', file: 'ch08-kafka-log.html' },
+      { code: 'Ch 02', title: 'A Contract Between Programs', file: 'ch02-rest.html' }
     ]
   },
   {
@@ -84,8 +84,8 @@ const FACTORS = Object.freeze([
     layerBadge: 'IMMUTABLE RELEASE BUNDLE',
     rule: 'Combine immutable build + ENV config into numbered rollback-ready releases.',
     chapters: [
-      { code: 'Ch 04', title: 'Frameworks That Shipped', file: 'ch04-frameworks.xhtml' },
-      { code: 'Ch 14', title: 'Breaking Things on Purpose', file: 'ch14-chaos-sre.xhtml' }
+      { code: 'Ch 04', title: 'Frameworks That Shipped', file: 'ch04-frameworks.html' },
+      { code: 'Ch 14', title: 'Breaking Things on Purpose', file: 'ch14-chaos-sre.html' }
     ]
   },
   {
@@ -97,8 +97,8 @@ const FACTORS = Object.freeze([
     layerBadge: 'STATELESS SHARE-NOTHING POOL',
     rule: 'Keep workers stateless; push durable session & ledger truth to backing stores.',
     chapters: [
-      { code: 'Ch 05', title: 'Remembering Nothing', file: 'ch05-stateless.xhtml' },
-      { code: 'Ch 10', title: 'Servers You Never See', file: 'ch10-serverless.xhtml' }
+      { code: 'Ch 05', title: 'Remembering Nothing', file: 'ch05-stateless.html' },
+      { code: 'Ch 10', title: 'Servers You Never See', file: 'ch10-serverless.html' }
     ]
   },
   {
@@ -110,9 +110,9 @@ const FACTORS = Object.freeze([
     layerBadge: 'SELF-CONTAINED PORT INGRESS',
     rule: 'Export HTTP or gRPC contracts directly by binding to a local port.',
     chapters: [
-      { code: 'Ch 02', title: 'A Contract Between Programs', file: 'ch02-rest.xhtml' },
-      { code: 'Ch 03', title: 'Ask for Exactly What You Need', file: 'ch03-graphql-grpc.xhtml' },
-      { code: 'Ch 09', title: 'One Big Program or Many Small Ones', file: 'ch09-microservices.xhtml' }
+      { code: 'Ch 02', title: 'A Contract Between Programs', file: 'ch02-rest.html' },
+      { code: 'Ch 03', title: 'Ask for Exactly What You Need', file: 'ch03-graphql-grpc.html' },
+      { code: 'Ch 09', title: 'One Big Program or Many Small Ones', file: 'ch09-microservices.html' }
     ]
   },
   {
@@ -124,9 +124,9 @@ const FACTORS = Object.freeze([
     layerBadge: 'HORIZONTAL PROCESS CONCURRENCY',
     rule: 'Split web and queue worker process types and scale horizontally.',
     chapters: [
-      { code: 'Ch 07', title: 'Take a Number', file: 'ch07-queues.xhtml' },
-      { code: 'Ch 12', title: 'Not Too Many at Once', file: 'ch12-rate-limiting.xhtml' },
-      { code: 'Ch 05', title: 'Remembering Nothing', file: 'ch05-stateless.xhtml' }
+      { code: 'Ch 07', title: 'Take a Number', file: 'ch07-queues.html' },
+      { code: 'Ch 12', title: 'Not Too Many at Once', file: 'ch12-rate-limiting.html' },
+      { code: 'Ch 05', title: 'Remembering Nothing', file: 'ch05-stateless.html' }
     ]
   },
   {
@@ -138,9 +138,9 @@ const FACTORS = Object.freeze([
     layerBadge: 'FAST BOOT & GRACEFUL SIGTERM',
     rule: 'Boot fast, drain in-flight requests cleanly on SIGTERM, survive Chaos kills.',
     chapters: [
-      { code: 'Ch 14', title: 'Breaking Things on Purpose', file: 'ch14-chaos-sre.xhtml' },
-      { code: 'Ch 11', title: 'Charging Only Once', file: 'ch11-idempotency.xhtml' },
-      { code: 'Ch 07', title: 'Take a Number', file: 'ch07-queues.xhtml' }
+      { code: 'Ch 14', title: 'Breaking Things on Purpose', file: 'ch14-chaos-sre.html' },
+      { code: 'Ch 11', title: 'Charging Only Once', file: 'ch11-idempotency.html' },
+      { code: 'Ch 07', title: 'Take a Number', file: 'ch07-queues.html' }
     ]
   },
   {
@@ -152,9 +152,9 @@ const FACTORS = Object.freeze([
     layerBadge: 'DEV / PROD ENVIRONMENT PARITY',
     rule: 'Align local and production engines, UTC clock rules, and continuous deploys.',
     chapters: [
-      { code: 'Ch 15', title: 'What Time Is It, Really', file: 'ch15-time.xhtml' },
-      { code: 'Ch 14', title: 'Breaking Things on Purpose', file: 'ch14-chaos-sre.xhtml' },
-      { code: 'Ch 04', title: 'Frameworks That Shipped', file: 'ch04-frameworks.xhtml' }
+      { code: 'Ch 15', title: 'What Time Is It, Really', file: 'ch15-time.html' },
+      { code: 'Ch 14', title: 'Breaking Things on Purpose', file: 'ch14-chaos-sre.html' },
+      { code: 'Ch 04', title: 'Frameworks That Shipped', file: 'ch04-frameworks.html' }
     ]
   },
   {
@@ -166,8 +166,8 @@ const FACTORS = Object.freeze([
     layerBadge: 'STDOUT EVENT STREAM TELEMETRY',
     rule: 'Write unbuffered structured events to stdout; stream to collectors & traces.',
     chapters: [
-      { code: 'Ch 13', title: 'Seeing Inside a Running System', file: 'ch13-observability.xhtml' },
-      { code: 'Ch 08', title: 'The Log That Remembers Everything', file: 'ch08-kafka-log.xhtml' }
+      { code: 'Ch 13', title: 'Seeing Inside a Running System', file: 'ch13-observability.html' },
+      { code: 'Ch 08', title: 'The Log That Remembers Everything', file: 'ch08-kafka-log.html' }
     ]
   },
   {
@@ -179,9 +179,9 @@ const FACTORS = Object.freeze([
     layerBadge: 'RELEASE-ISOLATED ADMIN TASKS',
     rule: 'Run migrations & idempotent backfills inside the exact release & config.',
     chapters: [
-      { code: 'Ch 11', title: 'Charging Only Once', file: 'ch11-idempotency.xhtml' },
-      { code: 'Ch 15', title: 'What Time Is It, Really', file: 'ch15-time.xhtml' },
-      { code: 'Ch 04', title: 'Frameworks That Shipped', file: 'ch04-frameworks.xhtml' }
+      { code: 'Ch 11', title: 'Charging Only Once', file: 'ch11-idempotency.html' },
+      { code: 'Ch 15', title: 'What Time Is It, Really', file: 'ch15-time.html' },
+      { code: 'Ch 04', title: 'Frameworks That Shipped', file: 'ch04-frameworks.html' }
     ]
   }
 ]);

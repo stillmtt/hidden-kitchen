@@ -2,28 +2,28 @@
  * The Hidden Kitchen — Chapter Navigation & Reading Progress Tracker (nav.js)
  * - Keyboard ArrowLeft / ArrowRight navigation reading `data-prev` and `data-next` from <body>
  * - localStorage reading-progress persistence marking visited chapters read
- * - Live badge & progress-meter rendering on index.xhtml
+ * - Live badge & progress-meter rendering on index.html
  */
 
 const STORAGE_KEY = 'hiddenKitchen.readChapters.v1';
 
 const CHAPTER_CATALOG = Object.freeze([
-  { id: 'ch01', href: 'chapters/ch01-kitchen.xhtml', number: '01', title: 'The Kitchen Behind the Restaurant' },
-  { id: 'ch02', href: 'chapters/ch02-rest.xhtml', number: '02', title: 'A Contract Between Programs' },
-  { id: 'ch03', href: 'chapters/ch03-graphql-grpc.xhtml', number: '03', title: 'Ask for Exactly What You Need' },
-  { id: 'ch04', href: 'chapters/ch04-frameworks.xhtml', number: '04', title: 'Frameworks That Shipped' },
-  { id: 'ch05', href: 'chapters/ch05-stateless.xhtml', number: '05', title: 'Remembering Nothing' },
-  { id: 'ch06', href: 'chapters/ch06-redis-cache.xhtml', number: '06', title: 'The Fast Shelf' },
-  { id: 'ch07', href: 'chapters/ch07-queues.xhtml', number: '07', title: 'Take a Number' },
-  { id: 'ch08', href: 'chapters/ch08-kafka-log.xhtml', number: '08', title: 'The Log That Remembers Everything' },
-  { id: 'ch09', href: 'chapters/ch09-microservices.xhtml', number: '09', title: 'One Big Program or Many Small Ones' },
-  { id: 'ch10', href: 'chapters/ch10-serverless.xhtml', number: '10', title: 'Servers You Never See' },
-  { id: 'ch11', href: 'chapters/ch11-idempotency.xhtml', number: '11', title: 'Charging Only Once' },
-  { id: 'ch12', href: 'chapters/ch12-rate-limiting.xhtml', number: '12', title: 'Not Too Many at Once' },
-  { id: 'ch13', href: 'chapters/ch13-observability.xhtml', number: '13', title: 'Seeing Inside a Running System' },
-  { id: 'ch14', href: 'chapters/ch14-chaos-sre.xhtml', number: '14', title: 'Breaking Things on Purpose' },
-  { id: 'ch15', href: 'chapters/ch15-time.xhtml', number: '15', title: 'What Time Is It, Really' },
-  { id: 'ch16', href: 'chapters/ch16-twelve-factors.xhtml', number: '16', title: 'The Twelve Factors' }
+  { id: 'ch01', href: 'chapters/ch01-kitchen.html', number: '01', title: 'The Kitchen Behind the Restaurant' },
+  { id: 'ch02', href: 'chapters/ch02-rest.html', number: '02', title: 'A Contract Between Programs' },
+  { id: 'ch03', href: 'chapters/ch03-graphql-grpc.html', number: '03', title: 'Ask for Exactly What You Need' },
+  { id: 'ch04', href: 'chapters/ch04-frameworks.html', number: '04', title: 'Frameworks That Shipped' },
+  { id: 'ch05', href: 'chapters/ch05-stateless.html', number: '05', title: 'Remembering Nothing' },
+  { id: 'ch06', href: 'chapters/ch06-redis-cache.html', number: '06', title: 'The Fast Shelf' },
+  { id: 'ch07', href: 'chapters/ch07-queues.html', number: '07', title: 'Take a Number' },
+  { id: 'ch08', href: 'chapters/ch08-kafka-log.html', number: '08', title: 'The Log That Remembers Everything' },
+  { id: 'ch09', href: 'chapters/ch09-microservices.html', number: '09', title: 'One Big Program or Many Small Ones' },
+  { id: 'ch10', href: 'chapters/ch10-serverless.html', number: '10', title: 'Servers You Never See' },
+  { id: 'ch11', href: 'chapters/ch11-idempotency.html', number: '11', title: 'Charging Only Once' },
+  { id: 'ch12', href: 'chapters/ch12-rate-limiting.html', number: '12', title: 'Not Too Many at Once' },
+  { id: 'ch13', href: 'chapters/ch13-observability.html', number: '13', title: 'Seeing Inside a Running System' },
+  { id: 'ch14', href: 'chapters/ch14-chaos-sre.html', number: '14', title: 'Breaking Things on Purpose' },
+  { id: 'ch15', href: 'chapters/ch15-time.html', number: '15', title: 'What Time Is It, Really' },
+  { id: 'ch16', href: 'chapters/ch16-twelve-factors.html', number: '16', title: 'The Twelve Factors' }
 ]);
 
 const VALID_IDS = new Set(CHAPTER_CATALOG.map((item) => item.id));
@@ -216,7 +216,7 @@ function bindKeyboardNavigation() {
 
 /**
  * Render chapter status badges, card read states, continue-reading CTA,
- * and overall completion progress on index.xhtml (and any drawer badges).
+ * and overall completion progress on index.html (and any drawer badges).
  *
  * @param {Set<string>} readSet
  */
@@ -270,7 +270,7 @@ export function renderProgressUI(readSet = getReadChapters()) {
     badgeEl.textContent = isRead ? '✓ Read' : 'Unread';
   });
 
-  // 3. Update overall summary counter & progress bar on index.xhtml
+  // 3. Update overall summary counter & progress bar on index.html
   document.querySelectorAll('[data-progress-count]').forEach((el) => {
     el.textContent = `${readCount} / ${totalCount} Read`;
   });
@@ -284,7 +284,7 @@ export function renderProgressUI(readSet = getReadChapters()) {
     bar.setAttribute('aria-valuenow', String(readCount));
   });
 
-  // 4. Update primary "Start / Continue Reading" CTA on index.xhtml
+  // 4. Update primary "Start / Continue Reading" CTA on index.html
   const continueLinks = document.querySelectorAll('[data-continue-link]');
   if (continueLinks.length > 0) {
     const nextUnread =
