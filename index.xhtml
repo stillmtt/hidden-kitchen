@@ -1,0 +1,570 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en" lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="The Hidden Kitchen — An interactive field guide to backend engineering through historical stories, editorial illustrations, and live architectural blueprints."
+    />
+    <title>The Hidden Kitchen — Interactive Backend Engineering Field Guide</title>
+    <link rel="stylesheet" href="assets/css/tokens.css" />
+    <link rel="stylesheet" href="assets/css/layout.css" />
+    <link rel="stylesheet" href="assets/css/components.css" />
+  </head>
+  <body class="site-shell" data-next="chapters/ch01-kitchen.xhtml">
+    <header class="top-nav">
+      <div class="top-nav-inner">
+        <a class="brand-link" href="index.xhtml" aria-current="page">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span>The Hidden Kitchen</span>
+        </a>
+        <div class="top-nav-actions">
+          <span>Use <kbd>←</kbd> <kbd>→</kbd> keys between chapters</span>
+          <details class="nav-drawer">
+            <summary class="nav-pill-link">Chapters (16) ▾</summary>
+            <nav class="nav-drawer-panel" aria-label="Chapter index">
+              <ol class="nav-drawer-list">
+                <li><a href="chapters/ch01-kitchen.xhtml"><span>01 · The Kitchen Behind the Restaurant</span><span class="progress-badge" data-chapter-badge="ch01">Unread</span></a></li>
+                <li><a href="chapters/ch02-rest.xhtml"><span>02 · A Contract Between Programs</span><span class="progress-badge" data-chapter-badge="ch02">Unread</span></a></li>
+                <li><a href="chapters/ch03-graphql-grpc.xhtml"><span>03 · Ask for Exactly What You Need</span><span class="progress-badge" data-chapter-badge="ch03">Unread</span></a></li>
+                <li><a href="chapters/ch04-frameworks.xhtml"><span>04 · Frameworks That Shipped</span><span class="progress-badge" data-chapter-badge="ch04">Unread</span></a></li>
+                <li><a href="chapters/ch05-stateless.xhtml"><span>05 · Remembering Nothing</span><span class="progress-badge" data-chapter-badge="ch05">Unread</span></a></li>
+                <li><a href="chapters/ch06-redis-cache.xhtml"><span>06 · The Fast Shelf</span><span class="progress-badge" data-chapter-badge="ch06">Unread</span></a></li>
+                <li><a href="chapters/ch07-queues.xhtml"><span>07 · Take a Number</span><span class="progress-badge" data-chapter-badge="ch07">Unread</span></a></li>
+                <li><a href="chapters/ch08-kafka-log.xhtml"><span>08 · The Log That Remembers Everything</span><span class="progress-badge" data-chapter-badge="ch08">Unread</span></a></li>
+                <li><a href="chapters/ch09-microservices.xhtml"><span>09 · One Big Program or Many Small Ones</span><span class="progress-badge" data-chapter-badge="ch09">Unread</span></a></li>
+                <li><a href="chapters/ch10-serverless.xhtml"><span>10 · Servers You Never See</span><span class="progress-badge" data-chapter-badge="ch10">Unread</span></a></li>
+                <li><a href="chapters/ch11-idempotency.xhtml"><span>11 · Charging Only Once</span><span class="progress-badge" data-chapter-badge="ch11">Unread</span></a></li>
+                <li><a href="chapters/ch12-rate-limiting.xhtml"><span>12 · Not Too Many at Once</span><span class="progress-badge" data-chapter-badge="ch12">Unread</span></a></li>
+                <li><a href="chapters/ch13-observability.xhtml"><span>13 · Seeing Inside a Running System</span><span class="progress-badge" data-chapter-badge="ch13">Unread</span></a></li>
+                <li><a href="chapters/ch14-chaos-sre.xhtml"><span>14 · Breaking Things on Purpose</span><span class="progress-badge" data-chapter-badge="ch14">Unread</span></a></li>
+                <li><a href="chapters/ch15-time.xhtml"><span>15 · What Time Is It, Really</span><span class="progress-badge" data-chapter-badge="ch15">Unread</span></a></li>
+                <li><a href="chapters/ch16-twelve-factors.xhtml"><span>16 · The Twelve Factors</span><span class="progress-badge" data-chapter-badge="ch16">Unread</span></a></li>
+              </ol>
+            </nav>
+          </details>
+        </div>
+      </div>
+    </header>
+
+    <main class="cover-main">
+      <section class="cover-hero" aria-labelledby="book-title">
+        <div>
+          <span class="chapter-kicker">Interactive Field Guide · Sixteen Chapters</span>
+          <h1 id="book-title" class="cover-hero-title">The Hidden Kitchen</h1>
+          <p class="cover-hero-lead">
+            Every calm dining room rests above a roaring basement brigade of tickets, ledgers,
+            valves, and clocks. Explore the architecture of modern backend systems—from Auguste
+            Escoffier’s Savoy stations and Roy Fielding’s web contracts to distributed logs,
+            idempotency keys, tail latency, and the twelve operational factors.
+          </p>
+          <div class="control-group">
+            <a
+              class="btn btn--solid"
+              href="chapters/ch01-kitchen.xhtml"
+              data-continue-link="true"
+            >Begin Chapter 01 →</a>
+            <a class="btn" href="#part-1">Browse Directory</a>
+          </div>
+        </div>
+
+        <aside class="progress-panel" aria-label="Reading progress">
+          <div class="progress-panel-header">
+            <span class="progress-panel-label">Field Guide Progress</span>
+            <span class="progress-panel-count" data-progress-count="true">0 / 16 Read</span>
+          </div>
+          <div class="progress-track">
+            <div
+              class="progress-fill"
+              role="progressbar"
+              aria-label="Chapters completed"
+              aria-valuemin="0"
+              aria-valuemax="16"
+              aria-valuenow="0"
+              data-progress-bar="true"
+            ></div>
+          </div>
+          <div class="progress-panel-footer">
+            <span data-progress-percent="true">0% complete</span>
+            <button type="button" class="link-button" data-reset-progress="true">
+              Reset progress
+            </button>
+          </div>
+        </aside>
+      </section>
+
+      <!-- Part I: Chapters 01–04 -->
+      <section id="part-1" class="directory-part" aria-labelledby="part-1-heading">
+        <div class="directory-part-header">
+          <h2 id="part-1-heading" class="directory-part-title">
+            Part I · Stations, Contracts &amp; Wire Shapes
+          </h2>
+          <span class="directory-part-range">Chapters 01 — 04</span>
+        </div>
+
+        <div class="chapter-directory-grid">
+          <article class="chapter-card" data-chapter="ch01">
+            <a class="chapter-card-link" href="chapters/ch01-kitchen.xhtml">
+              <figure class="card-thumb">
+                <img
+                  src="assets/images/ch01-savoy-kitchen.webp"
+                  alt="1890s Savoy basement hotel kitchen brigade under brass heat lamps beneath a calm dining room"
+                  width="640"
+                  height="360"
+                  loading="eager"
+                />
+              </figure>
+              <div class="card-body">
+                <div class="card-meta-row">
+                  <span class="card-number">Chapter 01</span>
+                  <span class="progress-badge" data-chapter-badge="ch01">Unread</span>
+                </div>
+                <h3 class="card-title">The Kitchen Behind the Restaurant</h3>
+                <p class="card-summary">
+                  Auguste Escoffier’s 1890s Savoy brigade and the four non-negotiable duties of
+                  every server: receive, validate, store, and respond.
+                </p>
+                <span class="card-topic">Trust Boundary · Validation · ACID</span>
+              </div>
+            </a>
+          </article>
+
+          <article class="chapter-card" data-chapter="ch02">
+            <a class="chapter-card-link" href="chapters/ch02-rest.xhtml">
+              <figure class="card-thumb">
+                <img
+                  src="assets/images/ch02-library-contract.webp"
+                  alt="Town library desk with catalog cards and brass pneumatic tubes linking shelves to a central ledger"
+                  width="640"
+                  height="360"
+                  loading="eager"
+                />
+              </figure>
+              <div class="card-body">
+                <div class="card-meta-row">
+                  <span class="card-number">Chapter 02</span>
+                  <span class="progress-badge" data-chapter-badge="ch02">Unread</span>
+                </div>
+                <h3 class="card-title">A Contract Between Programs</h3>
+                <p class="card-summary">
+                  Roy Fielding’s REST constraints, uniform resource identifiers, HTTP verbs, and
+                  status codes that allow strangers’ machines to cooperate safely.
+                </p>
+                <span class="card-topic">REST · HTTP Verbs · Status Codes</span>
+              </div>
+            </a>
+          </article>
+
+          <article class="chapter-card" data-chapter="ch03">
+            <a class="chapter-card-link" href="chapters/ch03-graphql-grpc.xhtml">
+              <figure class="card-thumb">
+                <img
+                  src="assets/images/ch03-exact-tray.webp"
+                  alt="Glowing silver waiter tray holding two exact small dishes in a darkened dining hall"
+                  width="640"
+                  height="360"
+                  loading="eager"
+                />
+              </figure>
+              <div class="card-body">
+                <div class="card-meta-row">
+                  <span class="card-number">Chapter 03</span>
+                  <span class="progress-badge" data-chapter-badge="ch03">Unread</span>
+                </div>
+                <h3 class="card-title">Ask for Exactly What You Need</h3>
+                <p class="card-summary">
+                  Collapsing chatty round-trips with GraphQL field selection and packing internal
+                  service calls into compact Protocol Buffers over gRPC.
+                </p>
+                <span class="card-topic">GraphQL · gRPC · Protobuf</span>
+              </div>
+            </a>
+          </article>
+
+          <article class="chapter-card" data-chapter="ch04">
+            <a class="chapter-card-link" href="chapters/ch04-frameworks.xhtml">
+              <figure class="card-thumb">
+                <img
+                  src="assets/images/ch04-frameworks.webp"
+                  alt="Architect drafting table with modular wooden kitchen stations arranged on a blueprint grid"
+                  width="640"
+                  height="360"
+                  loading="eager"
+                />
+              </figure>
+              <div class="card-body">
+                <div class="card-meta-row">
+                  <span class="card-number">Chapter 04</span>
+                  <span class="progress-badge" data-chapter-badge="ch04">Unread</span>
+                </div>
+                <h3 class="card-title">Frameworks That Shipped</h3>
+                <p class="card-summary">
+                  How Rails, Django, and Express codified routing, models, migrations, and security
+                  defaults so small teams could ship reliable software quickly.
+                </p>
+                <span class="card-topic">MVC · Routing · Conventions</span>
+              </div>
+            </a>
+          </article>
+        </div>
+      </section>
+
+      <!-- Part II: Chapters 05–08 -->
+      <section id="part-2" class="directory-part" aria-labelledby="part-2-heading">
+        <div class="directory-part-header">
+          <h2 id="part-2-heading" class="directory-part-title">
+            Part II · State, Memory &amp; Event Flow
+          </h2>
+          <span class="directory-part-range">Chapters 05 — 08</span>
+        </div>
+
+        <div class="chapter-directory-grid">
+          <article class="chapter-card" data-chapter="ch05">
+            <a class="chapter-card-link" href="chapters/ch05-stateless.xhtml">
+              <figure class="card-thumb">
+                <img
+                  src="assets/images/ch05-stateless.webp"
+                  alt="Smiling whale gently lifted above slate clouds by eight glowing amber birds"
+                  width="640"
+                  height="360"
+                  loading="lazy"
+                />
+              </figure>
+              <div class="card-body">
+                <div class="card-meta-row">
+                  <span class="card-number">Chapter 05</span>
+                  <span class="progress-badge" data-chapter-badge="ch05">Unread</span>
+                </div>
+                <h3 class="card-title">Remembering Nothing</h3>
+                <p class="card-summary">
+                  Horizontal scaling behind load balancers when every worker node stays interchangeable
+                  and pushes durable session truth out to shared stores.
+                </p>
+                <span class="card-topic">Statelessness · Load Balancing</span>
+              </div>
+            </a>
+          </article>
+
+          <article class="chapter-card" data-chapter="ch06">
+            <a class="chapter-card-link" href="chapters/ch06-redis-cache.xhtml">
+              <figure class="card-thumb">
+                <img
+                  src="assets/images/ch06-fast-shelf.webp"
+                  alt="Glowing copper spice shelf within arm's reach beside a frosted walk-in vault door"
+                  width="640"
+                  height="360"
+                  loading="lazy"
+                />
+              </figure>
+              <div class="card-body">
+                <div class="card-meta-row">
+                  <span class="card-number">Chapter 06</span>
+                  <span class="progress-badge" data-chapter-badge="ch06">Unread</span>
+                </div>
+                <h3 class="card-title">The Fast Shelf</h3>
+                <p class="card-summary">
+                  Sub-millisecond RAM lookups with Redis, cache invalidation hazards, and why a small
+                  drop in hit rate multiplies pressure on the primary database.
+                </p>
+                <span class="card-topic">Redis · Cache Hit Ratio · TTL</span>
+              </div>
+            </a>
+          </article>
+
+          <article class="chapter-card" data-chapter="ch07">
+            <a class="chapter-card-link" href="chapters/ch07-queues.xhtml">
+              <figure class="card-thumb">
+                <img
+                  src="assets/images/ch07-take-a-number.webp"
+                  alt="Vintage red deli ticket dispenser curling out paper slips beside an old telephone switchboard"
+                  width="640"
+                  height="360"
+                  loading="lazy"
+                />
+              </figure>
+              <div class="card-body">
+                <div class="card-meta-row">
+                  <span class="card-number">Chapter 07</span>
+                  <span class="progress-badge" data-chapter-badge="ch07">Unread</span>
+                </div>
+                <h3 class="card-title">Take a Number</h3>
+                <p class="card-summary">
+                  Telephone switchboards, Erlang’s utilization cliff near 100% capacity, and task
+                  queues that smooth sudden bursts into steady background work.
+                </p>
+                <span class="card-topic">Erlang Queueing · Workers · Buffers</span>
+              </div>
+            </a>
+          </article>
+
+          <article class="chapter-card" data-chapter="ch08">
+            <a class="chapter-card-link" href="chapters/ch08-kafka-log.xhtml">
+              <figure class="card-thumb">
+                <img
+                  src="assets/images/ch08-ships-log.webp"
+                  alt="Open leather ship's logbook lit by a brass lantern with pages stretching like an endless ribbon"
+                  width="640"
+                  height="360"
+                  loading="lazy"
+                />
+              </figure>
+              <div class="card-body">
+                <div class="card-meta-row">
+                  <span class="card-number">Chapter 08</span>
+                  <span class="progress-badge" data-chapter-badge="ch08">Unread</span>
+                </div>
+                <h3 class="card-title">The Log That Remembers Everything</h3>
+                <p class="card-summary">
+                  Replacing brittle point-to-point integration spaghetti with Kafka’s immutable,
+                  append-only event spine and independent consumer offsets.
+                </p>
+                <span class="card-topic">Kafka · Append-Only Log · Offsets</span>
+              </div>
+            </a>
+          </article>
+        </div>
+      </section>
+
+      <!-- Part III: Chapters 09–12 -->
+      <section id="part-3" class="directory-part" aria-labelledby="part-3-heading">
+        <div class="directory-part-header">
+          <h2 id="part-3-heading" class="directory-part-title">
+            Part III · Boundaries, Economics &amp; Safety Valves
+          </h2>
+          <span class="directory-part-range">Chapters 09 — 12</span>
+        </div>
+
+        <div class="chapter-directory-grid">
+          <article class="chapter-card" data-chapter="ch09">
+            <a class="chapter-card-link" href="chapters/ch09-microservices.xhtml">
+              <figure class="card-thumb">
+                <img
+                  src="assets/images/ch09-food-hall.webp"
+                  alt="Cutaway architectural view comparing one monumental stone kitchen against a night-market food hall"
+                  width="640"
+                  height="360"
+                  loading="lazy"
+                />
+              </figure>
+              <div class="card-body">
+                <div class="card-meta-row">
+                  <span class="card-number">Chapter 09</span>
+                  <span class="progress-badge" data-chapter-badge="ch09">Unread</span>
+                </div>
+                <h3 class="card-title">One Big Program or Many Small Ones</h3>
+                <p class="card-summary">
+                  Weighing cohesive monoliths against independent microservices—team autonomy versus
+                  network hops and compounding availability math.
+                </p>
+                <span class="card-topic">Monolith · Microservices · SLO Math</span>
+              </div>
+            </a>
+          </article>
+
+          <article class="chapter-card" data-chapter="ch10">
+            <a class="chapter-card-link" href="chapters/ch10-serverless.xhtml">
+              <figure class="card-thumb">
+                <img
+                  src="assets/images/ch10-serverless.webp"
+                  alt="Dark cafe counter with an espresso machine warming up on demand beneath a single pendant lamp"
+                  width="640"
+                  height="360"
+                  loading="lazy"
+                />
+              </figure>
+              <div class="card-body">
+                <div class="card-meta-row">
+                  <span class="card-number">Chapter 10</span>
+                  <span class="progress-badge" data-chapter-badge="ch10">Unread</span>
+                </div>
+                <h3 class="card-title">Servers You Never See</h3>
+                <p class="card-summary">
+                  On-demand function execution, cold-start latency trade-offs, and finding the traffic
+                  crossover between rented machines and per-invocation billing.
+                </p>
+                <span class="card-topic">Serverless · Cold Starts · Economics</span>
+              </div>
+            </a>
+          </article>
+
+          <article class="chapter-card" data-chapter="ch11">
+            <a class="chapter-card-link" href="chapters/ch11-idempotency.xhtml">
+              <figure class="card-thumb">
+                <img
+                  src="assets/images/ch11-idempotency.webp"
+                  alt="Glowing brass elevator call button pressed repeatedly in a shadowed Art Deco hallway"
+                  width="640"
+                  height="360"
+                  loading="lazy"
+                />
+              </figure>
+              <div class="card-body">
+                <div class="card-meta-row">
+                  <span class="card-number">Chapter 11</span>
+                  <span class="progress-badge" data-chapter-badge="ch11">Unread</span>
+                </div>
+                <h3 class="card-title">Charging Only Once</h3>
+                <p class="card-summary">
+                  Taming dropped replies and ambiguous timeouts with client-generated idempotency
+                  keys, atomic ledger records, and jittered backoff.
+                </p>
+                <span class="card-topic">Idempotency · Retries · Ledgers</span>
+              </div>
+            </a>
+          </article>
+
+          <article class="chapter-card" data-chapter="ch12">
+            <a class="chapter-card-link" href="chapters/ch12-rate-limiting.xhtml">
+              <figure class="card-thumb">
+                <img
+                  src="assets/images/ch12-token-bucket.webp"
+                  alt="Cross-section of a brass-bound wooden bucket with glowing amber tokens dripping from a copper spout"
+                  width="640"
+                  height="360"
+                  loading="lazy"
+                />
+              </figure>
+              <div class="card-body">
+                <div class="card-meta-row">
+                  <span class="card-number">Chapter 12</span>
+                  <span class="progress-badge" data-chapter-badge="ch12">Unread</span>
+                </div>
+                <h3 class="card-title">Not Too Many at Once</h3>
+                <p class="card-summary">
+                  Token buckets, burst allowances, steady refill spouts, and explicit 429 responses
+                  that keep noisy neighbors from starving everyone else.
+                </p>
+                <span class="card-topic">Rate Limiting · Token Bucket · HTTP 429</span>
+              </div>
+            </a>
+          </article>
+        </div>
+      </section>
+
+      <!-- Part IV: Chapters 13–16 -->
+      <section id="part-4" class="directory-part" aria-labelledby="part-4-heading">
+        <div class="directory-part-header">
+          <h2 id="part-4-heading" class="directory-part-title">
+            Part IV · Observability, Resilience &amp; Operational Craft
+          </h2>
+          <span class="directory-part-range">Chapters 13 — 16</span>
+        </div>
+
+        <div class="chapter-directory-grid">
+          <article class="chapter-card" data-chapter="ch13">
+            <a class="chapter-card-link" href="chapters/ch13-observability.xhtml">
+              <figure class="card-thumb">
+                <img
+                  src="assets/images/ch13-tracing.webp"
+                  alt="Single luminous drop of amber dye flowing through a branching subterranean glass aqueduct"
+                  width="640"
+                  height="360"
+                  loading="lazy"
+                />
+              </figure>
+              <div class="card-body">
+                <div class="card-meta-row">
+                  <span class="card-number">Chapter 13</span>
+                  <span class="progress-badge" data-chapter-badge="ch13">Unread</span>
+                </div>
+                <h3 class="card-title">Seeing Inside a Running System</h3>
+                <p class="card-summary">
+                  Structured logs, metrics, Dapper-style trace spans, and why healthy averages conceal
+                  painful P99 tail latency bottlenecks.
+                </p>
+                <span class="card-topic">Tracing · Spans · P99 Tail Latency</span>
+              </div>
+            </a>
+          </article>
+
+          <article class="chapter-card" data-chapter="ch14">
+            <a class="chapter-card-link" href="chapters/ch14-chaos-sre.xhtml">
+              <figure class="card-thumb">
+                <img
+                  src="assets/images/ch14-chaos.webp"
+                  alt="Playful monkey silhouette unplugging one glowing cable in a nocturnal server room while lights stay steady"
+                  width="640"
+                  height="360"
+                  loading="lazy"
+                />
+              </figure>
+              <div class="card-body">
+                <div class="card-meta-row">
+                  <span class="card-number">Chapter 14</span>
+                  <span class="progress-badge" data-chapter-badge="ch14">Unread</span>
+                </div>
+                <h3 class="card-title">Breaking Things on Purpose</h3>
+                <p class="card-summary">
+                  Ben Treynor Sloss’s error budgets, service-level objectives, and deliberate fault
+                  injection during daylight hours so systems survive midnight failures.
+                </p>
+                <span class="card-topic">SRE · Error Budgets · Chaos Testing</span>
+              </div>
+            </a>
+          </article>
+
+          <article class="chapter-card" data-chapter="ch15">
+            <a class="chapter-card-link" href="chapters/ch15-time.xhtml">
+              <figure class="card-thumb">
+                <img
+                  src="assets/images/ch15-time.webp"
+                  alt="Grand 1883 Victorian railroad station clock tower showing two overlapping clock faces at noon"
+                  width="640"
+                  height="360"
+                  loading="lazy"
+                />
+              </figure>
+              <div class="card-body">
+                <div class="card-meta-row">
+                  <span class="card-number">Chapter 15</span>
+                  <span class="progress-badge" data-chapter-badge="ch15">Unread</span>
+                </div>
+                <h3 class="card-title">What Time Is It, Really</h3>
+                <p class="card-summary">
+                  1883 railway time zones, quartz drift, daylight-saving folds, leap-second smears,
+                  and monotonic clocks when distributed machines disagree on “now.”
+                </p>
+                <span class="card-topic">UTC · Leap Smear · Logical Clocks</span>
+              </div>
+            </a>
+          </article>
+
+          <article class="chapter-card" data-chapter="ch16">
+            <a class="chapter-card-link" href="chapters/ch16-twelve-factors.xhtml">
+              <figure class="card-thumb">
+                <img
+                  src="assets/images/ch16-twelve-factors.webp"
+                  alt="Twelve brass plaques mounted symmetrically along a dark timber kitchen pass at closing time"
+                  width="640"
+                  height="360"
+                  loading="lazy"
+                />
+              </figure>
+              <div class="card-body">
+                <div class="card-meta-row">
+                  <span class="card-number">Chapter 16</span>
+                  <span class="progress-badge" data-chapter-badge="ch16">Unread</span>
+                </div>
+                <h3 class="card-title">The Twelve Factors</h3>
+                <p class="card-summary">
+                  Twelve closing plaques along the kitchen pass—uniting codebase discipline, explicit
+                  dependencies, stateless processes, and clean shutdowns.
+                </p>
+                <span class="card-topic">12-Factor App · Disposability · Parity</span>
+              </div>
+            </a>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <span>The Hidden Kitchen · Interactive Backend Engineering Field Guide</span>
+      <span>XHTML5 · CSS3 · HTML5 Canvas · Zero External Dependencies</span>
+    </footer>
+
+    <script type="module" src="assets/js/nav.js"></script>
+  </body>
+</html>
