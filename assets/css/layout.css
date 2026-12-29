@@ -1,0 +1,298 @@
+/* ==========================================================================
+   The Hidden Kitchen — Page & Chapter Grid Layout (layout.css)
+   2-Column Editorial Prose + Sticky Blueprint Stage (Stacks < 960px)
+   ========================================================================== */
+
+.page-shell,
+.site-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* --------------------------------------------------------------------------
+   Chapter 2-Column Responsive CSS Grid
+   Left: Scrolling Story Prose · Right: Sticky <canvas> Stage + Controls
+   -------------------------------------------------------------------------- */
+.chapter-layout,
+.chapter-grid,
+main.chapter-shell {
+  width: 100%;
+  max-width: var(--max-width-shell);
+  margin: 0 auto;
+  padding: var(--space-8) var(--space-6) var(--space-16);
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(380px, 0.95fr);
+  gap: var(--space-10);
+  align-items: start;
+  flex: 1 0 auto;
+}
+
+/* Left Column: Scrolling Narrative Prose */
+.chapter-prose,
+.prose-column,
+article.prose {
+  min-width: 0;
+  max-width: var(--prose-measure);
+  font-family: var(--font-serif);
+  font-size: var(--text-base);
+  line-height: var(--leading-prose);
+  color: var(--text-primary);
+}
+
+/* Right Column: Sticky Interactive Canvas & Controls */
+.chapter-stage,
+.diagram-stage,
+aside.stage-column {
+  min-width: 0;
+  position: sticky;
+  top: calc(var(--header-height) + var(--space-5));
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* Editorial Typography inside Prose Column */
+.chapter-kicker,
+.part-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--accent-amber);
+  margin-bottom: var(--space-3);
+}
+
+.chapter-prose h1,
+.prose-column h1,
+.chapter-title {
+  margin: 0 0 var(--space-4);
+  font-family: var(--font-serif);
+  font-size: var(--text-3xl);
+  font-weight: 700;
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-tight);
+  color: var(--text-primary);
+}
+
+.chapter-subtitle,
+.chapter-lead,
+.prose-lead {
+  margin: 0 0 var(--space-6);
+  font-family: var(--font-serif);
+  font-size: var(--text-md);
+  line-height: var(--leading-normal);
+  color: var(--text-secondary);
+}
+
+.chapter-prose h2,
+.prose-column h2 {
+  margin: var(--space-10) 0 var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border-subtle);
+  font-family: var(--font-serif);
+  font-size: var(--text-xl);
+  font-weight: 600;
+  line-height: var(--leading-snug);
+  color: var(--text-primary);
+}
+
+.chapter-prose h3,
+.prose-column h3 {
+  margin: var(--space-6) 0 var(--space-2);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--accent-teal);
+}
+
+.chapter-prose p,
+.prose-column p {
+  margin: 0 0 var(--space-5);
+}
+
+.chapter-prose p code,
+.prose-column p code,
+.chapter-prose li code,
+.prose-column li code {
+  padding: 0.12em 0.4em;
+  border-radius: var(--radius-xs);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.86em;
+  color: var(--accent-teal);
+}
+
+.chapter-prose blockquote,
+.prose-column blockquote {
+  margin: var(--space-6) 0;
+  padding: var(--space-4) var(--space-5);
+  border-left: 3px solid var(--accent-amber);
+  background-color: rgba(22, 29, 38, 0.72);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  font-style: italic;
+  color: var(--text-primary);
+}
+
+.chapter-prose blockquote p:last-child,
+.prose-column blockquote p:last-child {
+  margin-bottom: 0;
+}
+
+.chapter-prose ul,
+.chapter-prose ol,
+.prose-column ul,
+.prose-column ol {
+  margin: 0 0 var(--space-5);
+  padding-left: var(--space-6);
+}
+
+.chapter-prose li,
+.prose-column li {
+  margin-bottom: var(--space-2);
+}
+
+.chapter-prose hr,
+.prose-column hr {
+  margin: var(--space-10) 0;
+  border: 0;
+  border-top: 1px solid var(--border-subtle);
+}
+
+/* --------------------------------------------------------------------------
+   Cover & Visual Directory Layout (index.xhtml)
+   -------------------------------------------------------------------------- */
+.cover-main {
+  width: 100%;
+  max-width: var(--max-width-directory);
+  margin: 0 auto;
+  padding: var(--space-10) var(--space-6) var(--space-20);
+  flex: 1 0 auto;
+}
+
+.cover-hero {
+  position: relative;
+  padding: var(--space-10) var(--space-8);
+  margin-bottom: var(--space-12);
+  background:
+    radial-gradient(circle at 88% 18%, rgba(245, 166, 35, 0.12), transparent 45%),
+    radial-gradient(circle at 12% 90%, rgba(79, 209, 197, 0.1), transparent 48%),
+    var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(260px, 0.65fr);
+  gap: var(--space-8);
+  align-items: end;
+}
+
+.cover-hero-title {
+  margin: var(--space-2) 0 var(--space-4);
+  font-family: var(--font-serif);
+  font-size: var(--text-4xl);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: var(--tracking-tight);
+  color: var(--text-primary);
+}
+
+.cover-hero-lead {
+  margin: 0 0 var(--space-6);
+  max-width: 58ch;
+  font-family: var(--font-serif);
+  font-size: var(--text-md);
+  line-height: var(--leading-normal);
+  color: var(--text-secondary);
+}
+
+.directory-part {
+  margin-bottom: var(--space-12);
+}
+
+.directory-part-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-bottom: var(--space-3);
+  margin-bottom: var(--space-6);
+  border-bottom: 1px solid var(--border-default);
+}
+
+.directory-part-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: var(--text-xl);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.directory-part-range {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--accent-teal);
+}
+
+.chapter-directory-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-5);
+}
+
+/* --------------------------------------------------------------------------
+   Responsive Breakpoints — Stack Chapter Grid Vertically Below 960px
+   -------------------------------------------------------------------------- */
+@media (max-width: 1160px) {
+  .chapter-directory-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 959.98px) {
+  .chapter-layout,
+  .chapter-grid,
+  main.chapter-shell {
+    grid-template-columns: 1fr;
+    gap: var(--space-8);
+    padding: var(--space-6) var(--space-4) var(--space-12);
+  }
+
+  .chapter-prose,
+  .prose-column,
+  article.prose {
+    max-width: 100%;
+  }
+
+  .chapter-stage,
+  .diagram-stage,
+  aside.stage-column {
+    position: static;
+    top: auto;
+  }
+
+  .cover-hero {
+    grid-template-columns: 1fr;
+    padding: var(--space-6) var(--space-5);
+  }
+}
+
+@media (max-width: 600px) {
+  .cover-main {
+    padding: var(--space-6) var(--space-4) var(--space-12);
+  }
+
+  .chapter-directory-grid {
+    grid-template-columns: 1fr;
+  }
+}
