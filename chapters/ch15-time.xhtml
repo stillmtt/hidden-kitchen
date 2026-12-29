@@ -1,0 +1,271 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en" lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Chapter 15: What Time Is It, Really — 2012 leap second 23:59:60, Google leap smear, 1883 two noons, UTC storage, IANA tz database, DST traps, and monotonic clocks."
+    />
+    <title>Chapter 15: What Time Is It, Really — The Hidden Kitchen</title>
+    <link rel="stylesheet" href="../assets/css/tokens.css" />
+    <link rel="stylesheet" href="../assets/css/layout.css" />
+    <link rel="stylesheet" href="../assets/css/components.css" />
+  </head>
+  <body
+    class="site-shell"
+    data-chapter="ch15"
+    data-prev="ch14-chaos-sre.xhtml"
+    data-next="ch16-twelve-factors.xhtml"
+  >
+    <header class="top-nav">
+      <div class="top-nav-inner">
+        <a class="brand-link" href="../index.xhtml">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span>The Hidden Kitchen</span>
+        </a>
+        <div class="top-nav-actions">
+          <a class="nav-pill-link" href="ch14-chaos-sre.xhtml" aria-label="Previous chapter">← Ch 14</a>
+          <a class="nav-pill-link" href="ch16-twelve-factors.xhtml" aria-label="Next chapter">Ch 16 →</a>
+          <details class="nav-drawer">
+            <summary class="nav-pill-link">Chapters (16) ▾</summary>
+            <nav class="nav-drawer-panel" aria-label="Chapter index">
+              <ol class="nav-drawer-list">
+                <li><a href="ch01-kitchen.xhtml"><span>01 · The Kitchen Behind the Restaurant</span><span class="progress-badge" data-chapter-badge="ch01">Unread</span></a></li>
+                <li><a href="ch02-rest.xhtml"><span>02 · A Contract Between Programs</span><span class="progress-badge" data-chapter-badge="ch02">Unread</span></a></li>
+                <li><a href="ch03-graphql-grpc.xhtml"><span>03 · Ask for Exactly What You Need</span><span class="progress-badge" data-chapter-badge="ch03">Unread</span></a></li>
+                <li><a href="ch04-frameworks.xhtml"><span>04 · Frameworks That Shipped</span><span class="progress-badge" data-chapter-badge="ch04">Unread</span></a></li>
+                <li><a href="ch05-stateless.xhtml"><span>05 · Remembering Nothing</span><span class="progress-badge" data-chapter-badge="ch05">Unread</span></a></li>
+                <li><a href="ch06-redis-cache.xhtml"><span>06 · The Fast Shelf</span><span class="progress-badge" data-chapter-badge="ch06">Unread</span></a></li>
+                <li><a href="ch07-queues.xhtml"><span>07 · Take a Number</span><span class="progress-badge" data-chapter-badge="ch07">Unread</span></a></li>
+                <li><a href="ch08-kafka-log.xhtml"><span>08 · The Log That Remembers Everything</span><span class="progress-badge" data-chapter-badge="ch08">Unread</span></a></li>
+                <li><a href="ch09-microservices.xhtml"><span>09 · One Big Program or Many Small Ones</span><span class="progress-badge" data-chapter-badge="ch09">Unread</span></a></li>
+                <li><a href="ch10-serverless.xhtml"><span>10 · Servers You Never See</span><span class="progress-badge" data-chapter-badge="ch10">Unread</span></a></li>
+                <li><a href="ch11-idempotency.xhtml"><span>11 · Charging Only Once</span><span class="progress-badge" data-chapter-badge="ch11">Unread</span></a></li>
+                <li><a href="ch12-rate-limiting.xhtml"><span>12 · Not Too Many at Once</span><span class="progress-badge" data-chapter-badge="ch12">Unread</span></a></li>
+                <li><a href="ch13-observability.xhtml"><span>13 · Seeing Inside a Running System</span><span class="progress-badge" data-chapter-badge="ch13">Unread</span></a></li>
+                <li><a href="ch14-chaos-sre.xhtml"><span>14 · Breaking Things on Purpose</span><span class="progress-badge" data-chapter-badge="ch14">Unread</span></a></li>
+                <li><a href="ch15-time.xhtml" aria-current="page"><span>15 · What Time Is It, Really</span><span class="progress-badge" data-chapter-badge="ch15">Unread</span></a></li>
+                <li><a href="ch16-twelve-factors.xhtml"><span>16 · The Twelve Factors</span><span class="progress-badge" data-chapter-badge="ch16">Unread</span></a></li>
+              </ol>
+            </nav>
+          </details>
+        </div>
+      </div>
+    </header>
+
+    <main class="chapter-layout">
+      <article class="chapter-prose">
+        <span class="chapter-kicker">Part IV · Chapter 15</span>
+        <h1 class="chapter-title">What Time Is It, Really</h1>
+        <p class="chapter-subtitle">
+          Time feels like the simplest number in a computer—until a single extra second stalls
+          data centers, a spring-forward jump erases 2:30 AM, or a quartz clock quietly walks
+          backward.
+        </p>
+
+        <figure class="hero-figure">
+          <img
+            src="../assets/images/ch15-time.webp"
+            alt="Grand 1883 Victorian railroad station clock tower showing two overlapping clock faces at noon"
+            width="1280"
+            height="720"
+          />
+          <figcaption>
+            On November 18, 1883—the Day of Two Noons—North American railroads synchronized dozens
+            of local solar clocks into shared standard time zones.
+          </figcaption>
+        </figure>
+
+        <div class="metric-grid" role="region" aria-label="Key timekeeping milestones and traps">
+          <div class="metric-card">
+            <span class="metric-label">June 30, 2012</span>
+            <span class="metric-value">23:59:60</span>
+            <span class="metric-note">Leap second insertion that triggered widespread CPU livelocks</span>
+          </div>
+          <div class="metric-card metric-card--teal">
+            <span class="metric-label">1883 Standard Time</span>
+            <span class="metric-value">2 Noons</span>
+            <span class="metric-note">Railroads unified local town times to prevent collisions</span>
+          </div>
+          <div class="metric-card metric-card--coral">
+            <span class="metric-label">DST Boundary Traps</span>
+            <span class="metric-value">02:30 / 01:30</span>
+            <span class="metric-note">Missing hour on spring forward; repeated hour on fall back</span>
+          </div>
+        </div>
+
+        <h2>The Day of Two Noons (1883)</h2>
+        <p>
+          Before railroads, every town kept its own local solar time: noon arrived whenever the sun
+          crossed the town square. That worked fine at horseback speed, but it became hazardous
+          once steam locomotives shared single tracks. At noon in Chicago, it was 12:31 in
+          Pittsburgh and 11:27 in Omaha. Railroad companies published bewildering conversion tables
+          just to avoid head-on collisions.
+        </p>
+        <p>
+          On Sunday, November 18, 1883—remembered as the <strong>Day of Two Noons</strong>—the
+          railroads of North America threw out dozens of local clocks in favor of four uniform
+          hourly zones. Cities east of the meridian line observed noon by their old solar clock,
+          then reset their dials and observed noon a second time minutes later. Distributed
+          computing faces the same fundamental problem at nanosecond scale: independent machines
+          do not naturally share a single “now.”
+        </p>
+
+        <h2>The Extra Second That Broke the Internet (2012)</h2>
+        <p>
+          Earth’s rotation slows slightly and unpredictably compared to atomic clocks. To keep
+          Coordinated Universal Time (UTC) aligned with astronomical day and night, international
+          timekeepers occasionally insert a single <strong>leap second</strong> at the end of June
+          or December. Instead of ticking from <code>23:59:59</code> straight to
+          <code>00:00:00</code>, the clock pauses to display <code>23:59:60</code>.
+        </p>
+        <p>
+          On June 30, 2012, that extra second rippled through software stacks worldwide. A bug in
+          the Linux kernel’s high-resolution timer and futex handling sent threads into tight
+          spin loops, spiking CPU utilization across major services including Reddit, LinkedIn,
+          Mozilla, and airline reservation systems. Many systems assumed every day has strictly
+          86,400 seconds and that wall-clock time never repeats the same second twice.
+        </p>
+
+        <h2>Google’s Leap Smear</h2>
+        <p>
+          Instead of letting clocks step backward or emit a baffling <code>:60</code>, Google
+          pioneered a technique called the <strong>leap smear</strong>. Rather than absorbing one
+          entire extra second at midnight, Google’s internal NTP servers subtly lengthen every
+          second by a tiny fraction across a 20-hour (or 24-hour) window centered on the leap
+          second. Every server clock moves smoothly and monotonically forward; by the time the
+          window closes, the clocks agree with standard UTC once more without a single backward
+          jump.
+        </p>
+        <blockquote>
+          <p>
+            Smooth distortion beats sudden discontinuity. Software handles a slightly slower
+            second gracefully; it rarely survives a second that runs twice in a row.
+          </p>
+        </blockquote>
+
+        <h2>UTC Storage and the IANA Time Zone Database</h2>
+        <p>
+          One rule prevents most calendar bugs: <strong>store past instants in UTC</strong>, and
+          convert to a user’s local time zone only at the presentation edge. Database timestamps
+          like <code>2026-12-29T13:37:39Z</code> are unambiguous regardless of which continent the
+          server or reader occupies.
+        </p>
+        <p>
+          There is one subtle exception: <em>future human-scheduled events</em>. If someone books a
+          9:00 AM meeting in Rome six months from now and parliament later changes Daylight Saving
+          rules, a pre-converted UTC timestamp will suddenly point to 8:00 AM or 10:00 AM. For
+          future appointments, store the local wall-clock time alongside its explicit
+          <strong>IANA tz database</strong> identifier (such as <code>Europe/Rome</code> or
+          <code>America/New_York</code>)—never a bare numeric offset like <code>-05:00</code>,
+          which forgets both seasonal shifts and political changes.
+        </p>
+        <p>
+          Maintained by volunteers and historically known as the Olson database, <code>tzdata</code>
+          encodes the living history of time zone rules across the globe. Because governments alter
+          DST dates and offsets on short notice, servers must keep <code>tzdata</code> updated just
+          like any other security dependency.
+        </p>
+
+        <h2>The Two DST Traps: 02:30 AM and 01:30 AM</h2>
+        <p>
+          Daylight Saving Time creates two recurring illusions for cron jobs, billing windows, and
+          booking forms:
+        </p>
+        <ul>
+          <li>
+            <strong>The missing hour (spring forward):</strong> when clocks jump from 01:59:59
+            straight to 03:00:00, <strong>02:30 AM never exists</strong>. A nightly job scheduled
+            for 02:30 AM may be silently skipped altogether.
+          </li>
+          <li>
+            <strong>The ambiguous hour (fall back):</strong> when clocks fall back from 01:59:59
+            to 01:00:00, <strong>01:30 AM happens twice</strong>. A job scheduled for 01:30 AM may
+            run twice—billing a customer or sending a digest twice unless guarded by idempotency
+            (Chapter 11).
+          </li>
+        </ul>
+
+        <h2>Monotonic Clocks vs. Wall Clocks</h2>
+        <p>
+          Every modern operating system exposes two fundamentally different kinds of clock:
+        </p>
+        <ul>
+          <li>
+            <strong>Wall-clock (real-time) clock:</strong> reports the current date and time of
+            day (<code>CLOCK_REALTIME</code>). Because NTP periodically nudges it forward or
+            backward to stay aligned with external time servers, it is suitable for logs and
+            timestamps—<em>never</em> for measuring elapsed duration.
+          </li>
+          <li>
+            <strong>Monotonic clock:</strong> ticks steadily upward from an arbitrary starting
+            point (<code>CLOCK_MONOTONIC</code>) and is immune to NTP corrections, time zones, and
+            leap seconds. Use monotonic clocks for timeouts, retry backoff, rate-limiter windows,
+            and span durations.
+          </li>
+        </ul>
+        <p>
+          If you subtract two wall-clock readings across an NTP jump, a 50 ms database query can
+          appear to take <code>-320 ms</code>—or trigger a premature lease expiration. Whenever
+          your code asks “how long has it been?”, reach for a monotonic clock. Whenever it asks
+          “when did this happen?”, store UTC.
+        </p>
+
+        <aside class="callout">
+          <span class="callout-title">Three Rules of Backend Time</span>
+          Store past events in UTC, store future local appointments with an IANA zone ID, and
+          always measure durations with a monotonic clock.
+        </aside>
+      </article>
+
+      <aside class="chapter-stage" aria-label="Interactive time traps diagram">
+        <div class="stage-card">
+          <div class="stage-header">
+            <h2 class="stage-title">Leap Second Smear &amp; DST Jump Clock</h2>
+            <span class="stage-badge">Interactive Blueprint</span>
+          </div>
+          <div class="canvas-viewport">
+            <canvas
+              id="diagram-canvas"
+              class="diagram-canvas"
+              width="640"
+              height="380"
+              role="img"
+              aria-label="Interactive clock visualization contrasting a 23:59:60 leap second jump against Google leap smear and showing missing 02:30 AM and doubled 01:30 AM DST transitions"
+            ></canvas>
+          </div>
+          <p class="stage-caption">
+            Switch between the 2012 leap-second jump, Google’s leap smear, spring forward (missing
+            02:30 AM), and fall back (double 01:30 AM).
+          </p>
+          <div id="diagram-controls" class="diagram-controls"></div>
+        </div>
+      </aside>
+    </main>
+
+    <nav class="bottom-nav" aria-label="Chapter pagination">
+      <a class="pagination-card" href="ch14-chaos-sre.xhtml">
+        <span class="pagination-dir">← Previous Chapter</span>
+        <span class="pagination-title">14 · Breaking Things on Purpose</span>
+      </a>
+      <a class="pagination-card pagination-card--index" href="../index.xhtml">
+        <span class="pagination-dir">Directory</span>
+        <span class="pagination-title">All 16 Chapters</span>
+      </a>
+      <a class="pagination-card pagination-card--next" href="ch16-twelve-factors.xhtml">
+        <span class="pagination-dir">Next Chapter →</span>
+        <span class="pagination-title">16 · The Twelve Factors</span>
+      </a>
+    </nav>
+
+    <footer class="site-footer">
+      <span>The Hidden Kitchen · Interactive Backend Engineering Field Guide</span>
+      <span>XHTML5 · CSS3 · HTML5 Canvas · Zero External Dependencies</span>
+    </footer>
+
+    <script type="module" src="../assets/js/nav.js"></script>
+    <script type="module" src="../assets/js/diagrams/ch15-time-traps.js"></script>
+  </body>
+</html>
