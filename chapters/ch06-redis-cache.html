@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en" lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Chapter 06: The Fast Shelf — Salvatore Sanfilippo and Redis, walk-in cooler vs. spice shelf caching, cache hits and misses, why dropping from 95% to 80% hit rate quadruples database load, TTL invalidation, and sorted sets."
+    />
+    <title>Chapter 06: The Fast Shelf — The Hidden Kitchen</title>
+    <link rel="stylesheet" href="../assets/css/tokens.css" />
+    <link rel="stylesheet" href="../assets/css/layout.css" />
+    <link rel="stylesheet" href="../assets/css/components.css" />
+  </head>
+  <body
+    class="site-shell"
+    data-chapter="ch06"
+    data-prev="ch05-stateless.xhtml"
+    data-next="ch07-queues.xhtml"
+  >
+    <header class="top-nav">
+      <div class="top-nav-inner">
+        <a class="brand-link" href="../index.xhtml">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span>The Hidden Kitchen</span>
+        </a>
+        <div class="top-nav-actions">
+          <a class="nav-pill-link" href="ch05-stateless.xhtml">← Ch 05</a>
+          <a class="nav-pill-link" href="ch07-queues.xhtml">Ch 07 →</a>
+          <details class="nav-drawer">
+            <summary class="nav-pill-link">Chapters (16) ▾</summary>
+            <nav class="nav-drawer-panel" aria-label="Chapter index">
+              <ol class="nav-drawer-list">
+                <li><a href="ch01-kitchen.xhtml"><span>01 · The Kitchen Behind the Restaurant</span><span class="progress-badge" data-chapter-badge="ch01">Unread</span></a></li>
+                <li><a href="ch02-rest.xhtml"><span>02 · A Contract Between Programs</span><span class="progress-badge" data-chapter-badge="ch02">Unread</span></a></li>
+                <li><a href="ch03-graphql-grpc.xhtml"><span>03 · Ask for Exactly What You Need</span><span class="progress-badge" data-chapter-badge="ch03">Unread</span></a></li>
+                <li><a href="ch04-frameworks.xhtml"><span>04 · Frameworks That Shipped</span><span class="progress-badge" data-chapter-badge="ch04">Unread</span></a></li>
+                <li><a href="ch05-stateless.xhtml"><span>05 · Remembering Nothing</span><span class="progress-badge" data-chapter-badge="ch05">Unread</span></a></li>
+                <li><a href="ch06-redis-cache.xhtml" aria-current="page"><span>06 · The Fast Shelf</span><span class="progress-badge" data-chapter-badge="ch06">Unread</span></a></li>
+                <li><a href="ch07-queues.xhtml"><span>07 · Take a Number</span><span class="progress-badge" data-chapter-badge="ch07">Unread</span></a></li>
+                <li><a href="ch08-kafka-log.xhtml"><span>08 · The Log That Remembers Everything</span><span class="progress-badge" data-chapter-badge="ch08">Unread</span></a></li>
+                <li><a href="ch09-microservices.xhtml"><span>09 · One Big Program or Many Small Ones</span><span class="progress-badge" data-chapter-badge="ch09">Unread</span></a></li>
+                <li><a href="ch10-serverless.xhtml"><span>10 · Servers You Never See</span><span class="progress-badge" data-chapter-badge="ch10">Unread</span></a></li>
+                <li><a href="ch11-idempotency.xhtml"><span>11 · Charging Only Once</span><span class="progress-badge" data-chapter-badge="ch11">Unread</span></a></li>
+                <li><a href="ch12-rate-limiting.xhtml"><span>12 · Not Too Many at Once</span><span class="progress-badge" data-chapter-badge="ch12">Unread</span></a></li>
+                <li><a href="ch13-observability.xhtml"><span>13 · Seeing Inside a Running System</span><span class="progress-badge" data-chapter-badge="ch13">Unread</span></a></li>
+                <li><a href="ch14-chaos-sre.xhtml"><span>14 · Breaking Things on Purpose</span><span class="progress-badge" data-chapter-badge="ch14">Unread</span></a></li>
+                <li><a href="ch15-time.xhtml"><span>15 · What Time Is It, Really</span><span class="progress-badge" data-chapter-badge="ch15">Unread</span></a></li>
+                <li><a href="ch16-twelve-factors.xhtml"><span>16 · The Twelve Factors</span><span class="progress-badge" data-chapter-badge="ch16">Unread</span></a></li>
+              </ol>
+            </nav>
+          </details>
+        </div>
+      </div>
+    </header>
+
+    <main class="chapter-layout">
+      <article class="chapter-prose">
+        <span class="chapter-kicker">Part II · Chapter 06 · In-Memory Caching</span>
+        <h1>The Fast Shelf</h1>
+        <p class="chapter-subtitle">
+          Why reading hot data from memory beats walking back to the primary database—and how a
+          seemingly small slip in cache hit rate can multiply backend pressure overnight.
+        </p>
+
+        <figure class="hero-figure">
+          <img
+            src="../assets/images/ch06-fast-shelf.webp"
+            alt="Glowing copper spice shelf within arm's reach beside a frosted walk-in vault door"
+            width="1280"
+            height="720"
+          />
+          <figcaption>
+            Fig. 06 — A well-stocked spice shelf keeps frequent ingredients one reach away so cooks
+            avoid hauling open the heavy walk-in cooler for every dish.
+          </figcaption>
+        </figure>
+
+        <p>
+          In 2009, Italian programmer <strong>Salvatore Sanfilippo</strong> was running a real-time
+          web analytics startup in Sicily. Every page view triggered writes and reads against a
+          traditional disk-backed database, and latency crept upward under load. Rather than
+          throwing more database servers at the bottleneck, Sanfilippo built a lean, single-threaded
+          in-memory data store that kept working data straight in RAM. He called it
+          <strong>Redis</strong>—Remote Dictionary Server.
+        </p>
+        <p>
+          The metaphor inside a busy kitchen is immediate. Your primary database is the
+          <strong>walk-in cooler</strong>: spacious, deeply organized, safe for long-term storage,
+          and slow to open fifty times a minute. Redis is the <strong>copper spice shelf</strong>
+          directly above the stove. It holds far less than the vault, yet whatever lives on that
+          shelf is already measured, warm, and ready in a fraction of a millisecond.
+        </p>
+
+        <div class="metric-grid" aria-label="Chapter key metrics">
+          <div class="metric-card metric-card--teal">
+            <span class="metric-label">95% Hit Rate</span>
+            <span class="metric-value">5% to DB</span>
+            <span class="metric-note">50 queries/sec reach the database out of 1,000 req/s</span>
+          </div>
+          <div class="metric-card metric-card--coral">
+            <span class="metric-label">80% Hit Rate</span>
+            <span class="metric-value">20% to DB</span>
+            <span class="metric-note">200 queries/sec reach the database—a 4× jump</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">RAM Lookup</span>
+            <span class="metric-value">&lt; 1 ms</span>
+            <span class="metric-note">Sub-millisecond reads vs. multi-millisecond disk queries</span>
+          </div>
+        </div>
+
+        <h2>Cache Hits, Misses, and the Cache-Aside Pattern</h2>
+        <p>
+          When your stateless servers need to display a product page, user profile, or home feed,
+          they check Redis first:
+        </p>
+        <ol>
+          <li>
+            <strong>Cache Hit:</strong> The requested key is already sitting on the fast shelf. The
+            server grabs the value directly from RAM and replies immediately—never bothering the
+            database.
+          </li>
+          <li>
+            <strong>Cache Miss:</strong> The key is missing or expired. The server walks back to the
+            database, runs the real query, copies the fresh result onto Redis with an expiration
+            time, and returns it to the caller so the next visitor gets a hit.
+          </li>
+        </ol>
+        <p>
+          Because a cache hit avoids disk seeks, complex joins, and lock contention, a modest Redis
+          node can routinely serve tens of thousands of repeated reads per second while keeping the
+          primary database quiet.
+        </p>
+
+        <h2>The 4× Surprise: 95% vs. 80% Hit Rate</h2>
+        <p>
+          Hit rates feel intuitive until you look at the <em>miss rate</em>—the fraction of traffic
+          that spills straight through to your database. A drop from <strong>95%</strong> to
+          <strong>80%</strong> sounds like a gentle 15-point dip. On the database floor, it is a
+          fourfold traffic surge:
+        </p>
+        <ul>
+          <li>
+            At a <strong>95% hit rate</strong>, <code>1 - 0.95 = 0.05</code> (5%) of requests miss
+            the cache. Out of <code>1,000 req/s</code>, only <strong>50 req/s</strong> reach the
+            database.
+          </li>
+          <li>
+            At an <strong>80% hit rate</strong>, <code>1 - 0.80 = 0.20</code> (20%) of requests miss
+            the cache. Out of <code>1,000 req/s</code>, <strong>200 req/s</strong> slam into the
+            database—<strong>4× more work</strong> with zero change in user traffic.
+          </li>
+        </ul>
+        <p>
+          That nonlinear cliff explains why flushing a warm cache during peak hours can topple a
+          healthy database in seconds. The cooler was sized for the trickle that misses the shelf,
+          never for the full lunch rush arriving at its door at once.
+        </p>
+
+        <h2>TTL, Staleness, and Cache Invalidation</h2>
+        <p>
+          Putting data in two places immediately creates a coordination puzzle: what happens when
+          the price of an item changes in the database while the old price still sits on the spice
+          shelf? Teams typically combine two defenses:
+        </p>
+        <ul>
+          <li>
+            <strong>Time-To-Live (TTL):</strong> Attach an expiration timer to every cached key
+            (for example, 60 seconds or 10 minutes). Even if nothing explicitly deletes the entry,
+            it naturally retires so staleness stays bounded.
+          </li>
+          <li>
+            <strong>Explicit Invalidation:</strong> When a write updates the database, immediately
+            delete the corresponding cache key so the very next read repopulates fresh truth from
+            the walk-in cooler.
+          </li>
+        </ul>
+
+        <blockquote>
+          <p>
+            A cache is never the source of truth. It is a calculated bet that the same question will
+            be asked again before the answer changes.
+          </p>
+        </blockquote>
+
+        <h2>Beyond Key-Value: Sorted Sets</h2>
+        <p>
+          One reason Redis endured far beyond simple string caching is its rich set of built-in
+          data structures. Among the most versatile is the <strong>sorted set</strong>
+          (<code>ZSET</code>): a collection of unique members where each item carries a numeric
+          score. Redis keeps members ordered by score automatically, turning live game leaderboards,
+          trending feeds, and sliding time-window counters into single sub-millisecond operations
+          instead of expensive <code>ORDER BY</code> scans across millions of database rows.
+        </p>
+
+        <aside class="callout">
+          <span class="callout-title">Key Rule · Watch the Miss Rate</span>
+          When monitoring caches, chart the miss rate and downstream database QPS alongside hit
+          rate. Moving from 99% to 97% hit rate looks tiny on a gauge yet triples every query hitting
+          your database.
+        </aside>
+
+        <p>
+          Drag the hit-rate slider in the interactive diagram beside this chapter to watch how a
+          few percentage points on the shelf transform database load from a calm trickle into a
+          flood.
+        </p>
+      </article>
+
+      <aside class="diagram-stage" aria-label="Interactive cache hit rate diagram">
+        <div class="stage-card">
+          <div class="stage-header">
+            <h2 class="stage-title">Redis Cache · Hit Rate Cliff</h2>
+            <span class="stage-badge stage-badge--teal">80% – 99%</span>
+          </div>
+          <div class="canvas-viewport">
+            <canvas id="diagram-canvas" data-diagram="ch06" class="diagram-canvas"></canvas>
+          </div>
+          <div id="diagram-controls" class="control-bar controls-bar"></div>
+          <p class="stage-caption">
+            Slide the cache hit rate between 80% and 99% to see why a 15-point dip from 95% to 80%
+            multiplies downstream database load by 4×.
+          </p>
+        </div>
+      </aside>
+    </main>
+
+    <nav class="bottom-nav" aria-label="Chapter pagination">
+      <a class="pagination-card" href="ch05-stateless.xhtml">
+        <span class="pagination-dir">← Previous</span>
+        <span class="pagination-title">05 · Remembering Nothing</span>
+      </a>
+      <a class="pagination-card pagination-card--index" href="../index.xhtml">
+        <span class="pagination-dir">Chapter 06 of 16</span>
+        <span class="pagination-title">All Chapters</span>
+      </a>
+      <a class="pagination-card pagination-card--next" href="ch07-queues.xhtml">
+        <span class="pagination-dir">Next →</span>
+        <span class="pagination-title">07 · Take a Number</span>
+      </a>
+    </nav>
+
+    <footer class="site-footer">
+      <span>The Hidden Kitchen · Interactive Backend Engineering Field Guide</span>
+      <span>XHTML5 · CSS3 · HTML5 Canvas · Zero External Dependencies</span>
+    </footer>
+
+    <script type="module" src="../assets/js/nav.js"></script>
+    <script type="module" src="../assets/js/diagrams/ch06-cache-hit-rate.js"></script>
+  </body>
+</html>

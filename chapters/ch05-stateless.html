@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en" lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Chapter 05: Remembering Nothing — Twitter's Fail Whale by Yiying Lu, vertical vs. horizontal scaling, stateless workers, round-robin load balancing, and distributing 3,000 req/s across 10 servers."
+    />
+    <title>Chapter 05: Remembering Nothing — The Hidden Kitchen</title>
+    <link rel="stylesheet" href="../assets/css/tokens.css" />
+    <link rel="stylesheet" href="../assets/css/layout.css" />
+    <link rel="stylesheet" href="../assets/css/components.css" />
+  </head>
+  <body
+    class="site-shell"
+    data-chapter="ch05"
+    data-prev="ch04-frameworks.xhtml"
+    data-next="ch06-redis-cache.xhtml"
+  >
+    <header class="top-nav">
+      <div class="top-nav-inner">
+        <a class="brand-link" href="../index.xhtml">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span>The Hidden Kitchen</span>
+        </a>
+        <div class="top-nav-actions">
+          <a class="nav-pill-link" href="ch04-frameworks.xhtml">← Ch 04</a>
+          <a class="nav-pill-link" href="ch06-redis-cache.xhtml">Ch 06 →</a>
+          <details class="nav-drawer">
+            <summary class="nav-pill-link">Chapters (16) ▾</summary>
+            <nav class="nav-drawer-panel" aria-label="Chapter index">
+              <ol class="nav-drawer-list">
+                <li><a href="ch01-kitchen.xhtml"><span>01 · The Kitchen Behind the Restaurant</span><span class="progress-badge" data-chapter-badge="ch01">Unread</span></a></li>
+                <li><a href="ch02-rest.xhtml"><span>02 · A Contract Between Programs</span><span class="progress-badge" data-chapter-badge="ch02">Unread</span></a></li>
+                <li><a href="ch03-graphql-grpc.xhtml"><span>03 · Ask for Exactly What You Need</span><span class="progress-badge" data-chapter-badge="ch03">Unread</span></a></li>
+                <li><a href="ch04-frameworks.xhtml"><span>04 · Frameworks That Shipped</span><span class="progress-badge" data-chapter-badge="ch04">Unread</span></a></li>
+                <li><a href="ch05-stateless.xhtml" aria-current="page"><span>05 · Remembering Nothing</span><span class="progress-badge" data-chapter-badge="ch05">Unread</span></a></li>
+                <li><a href="ch06-redis-cache.xhtml"><span>06 · The Fast Shelf</span><span class="progress-badge" data-chapter-badge="ch06">Unread</span></a></li>
+                <li><a href="ch07-queues.xhtml"><span>07 · Take a Number</span><span class="progress-badge" data-chapter-badge="ch07">Unread</span></a></li>
+                <li><a href="ch08-kafka-log.xhtml"><span>08 · The Log That Remembers Everything</span><span class="progress-badge" data-chapter-badge="ch08">Unread</span></a></li>
+                <li><a href="ch09-microservices.xhtml"><span>09 · One Big Program or Many Small Ones</span><span class="progress-badge" data-chapter-badge="ch09">Unread</span></a></li>
+                <li><a href="ch10-serverless.xhtml"><span>10 · Servers You Never See</span><span class="progress-badge" data-chapter-badge="ch10">Unread</span></a></li>
+                <li><a href="ch11-idempotency.xhtml"><span>11 · Charging Only Once</span><span class="progress-badge" data-chapter-badge="ch11">Unread</span></a></li>
+                <li><a href="ch12-rate-limiting.xhtml"><span>12 · Not Too Many at Once</span><span class="progress-badge" data-chapter-badge="ch12">Unread</span></a></li>
+                <li><a href="ch13-observability.xhtml"><span>13 · Seeing Inside a Running System</span><span class="progress-badge" data-chapter-badge="ch13">Unread</span></a></li>
+                <li><a href="ch14-chaos-sre.xhtml"><span>14 · Breaking Things on Purpose</span><span class="progress-badge" data-chapter-badge="ch14">Unread</span></a></li>
+                <li><a href="ch15-time.xhtml"><span>15 · What Time Is It, Really</span><span class="progress-badge" data-chapter-badge="ch15">Unread</span></a></li>
+                <li><a href="ch16-twelve-factors.xhtml"><span>16 · The Twelve Factors</span><span class="progress-badge" data-chapter-badge="ch16">Unread</span></a></li>
+              </ol>
+            </nav>
+          </details>
+        </div>
+      </div>
+    </header>
+
+    <main class="chapter-layout">
+      <article class="chapter-prose">
+        <span class="chapter-kicker">Part II · Chapter 05 · Statelessness &amp; Load Balancing</span>
+        <h1>Remembering Nothing</h1>
+        <p class="chapter-subtitle">
+          Why scaling past a single machine begins with a surprising discipline: ensuring every
+          application server forgets who just visited the moment a request completes.
+        </p>
+
+        <figure class="hero-figure">
+          <img
+            src="../assets/images/ch05-stateless.webp"
+            alt="Whimsical smiling whale gently lifted above slate clouds by eight glowing amber birds"
+            width="1280"
+            height="720"
+          />
+          <figcaption>
+            Fig. 05 — A flock of interchangeable workers carrying heavy traffic together: when any
+            single bird rests or falls away, the rest keep lifting without missing a beat.
+          </figcaption>
+        </figure>
+
+        <p>
+          In the late 2000s, millions of people discovered an unexpectedly cheerful error page
+          whenever Twitter buckled under a surge of traffic. Designed by illustrator Yiying Lu, the
+          image showed a wide-eyed whale hoisted above slate-blue clouds by eight small orange birds
+          tying its weight with delicate strings. Users nicknamed it the
+          <strong>Fail Whale</strong>—and unintentionally turned a single graphic into the most
+          recognizable symbol of what happens when demand outgrows a single-kitchen architecture.
+        </p>
+        <p>
+          Whenever a major sporting event, breaking news alert, or conference keynote drove traffic
+          upward, Twitter’s early infrastructure ran out of headroom. The lesson every growing
+          backend team learns from that era is simple to state and demanding to engineer: you cannot
+          beat a traffic wave with heroism on one machine. You need a design that lets ten, fifty,
+          or five hundred identical servers share the weight safely.
+        </p>
+
+        <div class="metric-grid" aria-label="Chapter key metrics">
+          <div class="metric-card">
+            <span class="metric-label">Fleet Load</span>
+            <span class="metric-value">3,000 req/s</span>
+            <span class="metric-note">Incoming traffic arriving at the front load balancer</span>
+          </div>
+          <div class="metric-card metric-card--teal">
+            <span class="metric-label">Per-Server Share</span>
+            <span class="metric-value">300 req/s</span>
+            <span class="metric-note">Even round-robin slice across 10 healthy nodes</span>
+          </div>
+          <div class="metric-card metric-card--coral">
+            <span class="metric-label">Single Node Lost</span>
+            <span class="metric-value">333 req/s</span>
+            <span class="metric-note">Remaining 9 healthy servers absorb traffic seamlessly</span>
+          </div>
+        </div>
+
+        <h2>Vertical vs. Horizontal Scaling</h2>
+        <p>
+          When one server starts running hot, teams face two very different ways to add capacity:
+        </p>
+        <ul>
+          <li>
+            <strong>Vertical scaling (scaling up):</strong> Buy a bigger machine—more CPU cores,
+            more memory, faster disks. It requires minimal architectural change, which makes it
+            appealing early on. Eventually, though, you hit hardware ceilings, runaway cost curves,
+            and the uncomfortable truth that one gigantic box is still one single point of failure.
+          </li>
+          <li>
+            <strong>Horizontal scaling (scaling out):</strong> Run many modest, identical copies
+            of your application side by side behind a traffic coordinator. When traffic doubles, you
+            add more boxes. When one box crashes at 3:00 a.m., the others keep serving requests
+            while the failed machine is quietly replaced.
+          </li>
+        </ul>
+
+        <h2>The Discipline of Statelessness</h2>
+        <p>
+          Horizontal scaling breaks immediately if individual servers keep private memories about
+          specific guests. Imagine checking in to a hotel where only receptionist #3 remembers your
+          room key and breakfast tab. If receptionist #3 steps into the back room—or goes home—your
+          next question gets met with a blank stare.
+        </p>
+        <p>
+          In backend code, private server memory looks like an in-process session map, a shopping
+          cart parked in RAM, or an uploaded photo saved solely to one server’s local hard drive.
+          The moment a load balancer routes a user’s next request to a different machine, the user
+          looks logged out or their file vanishes.
+        </p>
+        <p>
+          A <strong>stateless</strong> server refuses to hold durable user truth locally. Every
+          incoming request carries an opaque session token or signed credential; any server can
+          validate it, fetch shared state from a central database or cache, assemble the response,
+          and then forget the guest completely. Because every worker node is interchangeable—like
+          Yiying Lu’s birds—you can add, remove, or restart nodes at will without breaking active
+          sessions.
+        </p>
+
+        <blockquote>
+          <p>
+            Store state where every worker can reach it, so any worker can be lost without taking a
+            single user’s session down with it.
+          </p>
+        </blockquote>
+
+        <h2>Round-Robin Load Balancing and Health Checks</h2>
+        <p>
+          Standing directly in front of a stateless fleet is a <strong>load balancer</strong>—a
+          fast, lightweight dispatcher that accepts incoming connections and spreads them evenly
+          across the pool. The classic starting strategy is <strong>round-robin</strong>: request 1
+          goes to Server A, request 2 to Server B, request 3 to Server C, cycling cleanly back to
+          the start once every server has received a turn.
+        </p>
+        <p>
+          Consider a pool of <strong>10 stateless servers</strong> handling
+          <strong>3,000 requests per second</strong>. Under even round-robin distribution, each
+          server receives exactly <code>300 req/s</code>. Now suppose Server 4 locks up or loses
+          power. Because the load balancer runs periodic <strong>health checks</strong>—sending a
+          lightweight probe like <code>GET /health</code> every few seconds—it detects the missed
+          replies, pulls Server 4 out of rotation, and redirects traffic across the 9 remaining
+          healthy nodes. Each survivor now handles roughly <code>333 req/s</code>, an increase of
+          only 11% instead of a full site outage.
+        </p>
+
+        <aside class="callout">
+          <span class="callout-title">Key Rule · Headroom Matters</span>
+          Never run a fleet at 95% utilization during calm hours. Keep enough spare capacity that
+          losing one or two nodes shifts traffic onto healthy neighbors without pushing them over
+          their own saturation cliff.
+        </aside>
+
+        <p>
+          By trading bespoke, stateful machines for interchangeable workers that remember nothing
+          between requests, teams unlock both resilience and elastic growth. Test the math yourself
+          in the interactive blueprint beside this chapter: watch <code>3,000 req/s</code> flow
+          across ten round-robin servers, take nodes offline, and observe how health checks recover
+          the fleet.
+        </p>
+      </article>
+
+      <aside class="diagram-stage" aria-label="Interactive round-robin load balancer diagram">
+        <div class="stage-card">
+          <div class="stage-header">
+            <h2 class="stage-title">Load Balancer · 10-Node Pool</h2>
+            <span class="stage-badge stage-badge--amber">3,000 req/s</span>
+          </div>
+          <div class="canvas-viewport">
+            <canvas id="diagram-canvas" data-diagram="ch05" class="diagram-canvas"></canvas>
+          </div>
+          <div id="diagram-controls" class="control-bar controls-bar"></div>
+          <p class="stage-caption">
+            Simulate round-robin dispatch across 10 stateless servers. Toggle nodes offline to
+            watch health checks quarantine failures and rebalance load onto healthy survivors.
+          </p>
+        </div>
+      </aside>
+    </main>
+
+    <nav class="bottom-nav" aria-label="Chapter pagination">
+      <a class="pagination-card" href="ch04-frameworks.xhtml">
+        <span class="pagination-dir">← Previous</span>
+        <span class="pagination-title">04 · Frameworks That Shipped</span>
+      </a>
+      <a class="pagination-card pagination-card--index" href="../index.xhtml">
+        <span class="pagination-dir">Chapter 05 of 16</span>
+        <span class="pagination-title">All Chapters</span>
+      </a>
+      <a class="pagination-card pagination-card--next" href="ch06-redis-cache.xhtml">
+        <span class="pagination-dir">Next →</span>
+        <span class="pagination-title">06 · The Fast Shelf</span>
+      </a>
+    </nav>
+
+    <footer class="site-footer">
+      <span>The Hidden Kitchen · Interactive Backend Engineering Field Guide</span>
+      <span>XHTML5 · CSS3 · HTML5 Canvas · Zero External Dependencies</span>
+    </footer>
+
+    <script type="module" src="../assets/js/nav.js"></script>
+    <script type="module" src="../assets/js/diagrams/ch05-load-balancer.js"></script>
+  </body>
+</html>

@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en" lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Chapter 14: Breaking Things on Purpose — Ben Treynor Sloss and SRE, toil, SLO error budgets (43.2 min/mo at 99.9%), Netflix 2008 outage, Chaos Monkey, and blast radius."
+    />
+    <title>Chapter 14: Breaking Things on Purpose — The Hidden Kitchen</title>
+    <link rel="stylesheet" href="../assets/css/tokens.css" />
+    <link rel="stylesheet" href="../assets/css/layout.css" />
+    <link rel="stylesheet" href="../assets/css/components.css" />
+  </head>
+  <body
+    class="site-shell"
+    data-chapter="ch14"
+    data-prev="ch13-observability.xhtml"
+    data-next="ch15-time.xhtml"
+  >
+    <header class="top-nav">
+      <div class="top-nav-inner">
+        <a class="brand-link" href="../index.xhtml">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span>The Hidden Kitchen</span>
+        </a>
+        <div class="top-nav-actions">
+          <a class="nav-pill-link" href="ch13-observability.xhtml" aria-label="Previous chapter">← Ch 13</a>
+          <a class="nav-pill-link" href="ch15-time.xhtml" aria-label="Next chapter">Ch 15 →</a>
+          <details class="nav-drawer">
+            <summary class="nav-pill-link">Chapters (16) ▾</summary>
+            <nav class="nav-drawer-panel" aria-label="Chapter index">
+              <ol class="nav-drawer-list">
+                <li><a href="ch01-kitchen.xhtml"><span>01 · The Kitchen Behind the Restaurant</span><span class="progress-badge" data-chapter-badge="ch01">Unread</span></a></li>
+                <li><a href="ch02-rest.xhtml"><span>02 · A Contract Between Programs</span><span class="progress-badge" data-chapter-badge="ch02">Unread</span></a></li>
+                <li><a href="ch03-graphql-grpc.xhtml"><span>03 · Ask for Exactly What You Need</span><span class="progress-badge" data-chapter-badge="ch03">Unread</span></a></li>
+                <li><a href="ch04-frameworks.xhtml"><span>04 · Frameworks That Shipped</span><span class="progress-badge" data-chapter-badge="ch04">Unread</span></a></li>
+                <li><a href="ch05-stateless.xhtml"><span>05 · Remembering Nothing</span><span class="progress-badge" data-chapter-badge="ch05">Unread</span></a></li>
+                <li><a href="ch06-redis-cache.xhtml"><span>06 · The Fast Shelf</span><span class="progress-badge" data-chapter-badge="ch06">Unread</span></a></li>
+                <li><a href="ch07-queues.xhtml"><span>07 · Take a Number</span><span class="progress-badge" data-chapter-badge="ch07">Unread</span></a></li>
+                <li><a href="ch08-kafka-log.xhtml"><span>08 · The Log That Remembers Everything</span><span class="progress-badge" data-chapter-badge="ch08">Unread</span></a></li>
+                <li><a href="ch09-microservices.xhtml"><span>09 · One Big Program or Many Small Ones</span><span class="progress-badge" data-chapter-badge="ch09">Unread</span></a></li>
+                <li><a href="ch10-serverless.xhtml"><span>10 · Servers You Never See</span><span class="progress-badge" data-chapter-badge="ch10">Unread</span></a></li>
+                <li><a href="ch11-idempotency.xhtml"><span>11 · Charging Only Once</span><span class="progress-badge" data-chapter-badge="ch11">Unread</span></a></li>
+                <li><a href="ch12-rate-limiting.xhtml"><span>12 · Not Too Many at Once</span><span class="progress-badge" data-chapter-badge="ch12">Unread</span></a></li>
+                <li><a href="ch13-observability.xhtml"><span>13 · Seeing Inside a Running System</span><span class="progress-badge" data-chapter-badge="ch13">Unread</span></a></li>
+                <li><a href="ch14-chaos-sre.xhtml" aria-current="page"><span>14 · Breaking Things on Purpose</span><span class="progress-badge" data-chapter-badge="ch14">Unread</span></a></li>
+                <li><a href="ch15-time.xhtml"><span>15 · What Time Is It, Really</span><span class="progress-badge" data-chapter-badge="ch15">Unread</span></a></li>
+                <li><a href="ch16-twelve-factors.xhtml"><span>16 · The Twelve Factors</span><span class="progress-badge" data-chapter-badge="ch16">Unread</span></a></li>
+              </ol>
+            </nav>
+          </details>
+        </div>
+      </div>
+    </header>
+
+    <main class="chapter-layout">
+      <article class="chapter-prose">
+        <span class="chapter-kicker">Part IV · Chapter 14</span>
+        <h1 class="chapter-title">Breaking Things on Purpose</h1>
+        <p class="chapter-subtitle">
+          Reliability is not the fantasy that machines never fail. It is the craft of budgeting
+          failure honestly, eliminating repetitive firefighting, and rehearsing outages while the
+          team is wide awake.
+        </p>
+
+        <figure class="hero-figure">
+          <img
+            src="../assets/images/ch14-chaos.webp"
+            alt="Playful monkey silhouette unplugging one glowing cable in a humming nocturnal server room while the lights stay steady"
+            width="1280"
+            height="720"
+          />
+          <figcaption>
+            A single unplugged cable should never darken the hall. Controlled fault injection tests
+            recovery paths during calm daylight hours.
+          </figcaption>
+        </figure>
+
+        <div class="metric-grid" role="region" aria-label="Key SRE and reliability metrics">
+          <div class="metric-card">
+            <span class="metric-label">99.9% SLO Budget</span>
+            <span class="metric-value">43.2 min</span>
+            <span class="metric-note">Allowed downtime per 30-day month (0.1% of 43,200 min)</span>
+          </div>
+          <div class="metric-card metric-card--teal">
+            <span class="metric-label">99.99% SLO Budget</span>
+            <span class="metric-value">4.32 min</span>
+            <span class="metric-note">Tenfold stricter reliability leaves almost no room for error</span>
+          </div>
+          <div class="metric-card metric-card--coral">
+            <span class="metric-label">Netflix 2008 Outage</span>
+            <span class="metric-value">3 Days</span>
+            <span class="metric-note">Single-database corruption that sparked cloud resilience</span>
+          </div>
+        </div>
+
+        <h2>When Software Engineers Run Operations</h2>
+        <p>
+          For decades, software teams split along a tense wall: developers wrote features and
+          tossed them over to an operations team whose job was to keep the servers upright. The
+          incentives collided instantly. Developers were rewarded for shipping change; operators
+          were rewarded for preventing it.
+        </p>
+        <p>
+          In 2003, Google’s <strong>Ben Treynor Sloss</strong> coined a different model:
+          <em>Site Reliability Engineering</em> (SRE). As he famously put it, SRE is what happens
+          when you ask a software engineer to design an operations function. Instead of answering
+          the same pager alert manually night after night, SRE teams treat reliability as an
+          engineering problem solved with automation, measurement, and shared accountability.
+        </p>
+
+        <h2>Eliminating Toil</h2>
+        <p>
+          Central to SRE is a sharp distinction between engineering work and <strong>toil</strong>.
+          Toil is the operational work tied to running a production service that is manual,
+          repetitive, automatable, tactical rather than strategic, devoid of enduring value, and
+          scales linearly as the service grows. Restarting a stuck worker by hand, copying config
+          files across hosts, or clearing a full disk every Friday afternoon are classic examples.
+        </p>
+        <p>
+          If a team spends 100% of its week on toil, the system stops evolving and eventually
+          collapses under its own maintenance. Google’s guideline capped operational toil at no more
+          than 50% of an SRE’s time, forcing the remaining half into software that permanently
+          eliminates entire classes of manual work.
+        </p>
+
+        <h2>SLOs and the Error Budget</h2>
+        <p>
+          Total perfection—100% availability—is neither realistic nor desirable. Even if your own
+          servers never crashed, a user’s phone battery, cellular tower, or home router still
+          would. Rather than chasing an impossible zero-failure promise, SRE teams quantify what
+          “good enough” means through three layered terms:
+        </p>
+        <ul>
+          <li>
+            <strong>SLI (Service Level Indicator):</strong> a careful measurement of user
+            experience, such as the proportion of valid HTTP requests returning non-5xx responses
+            within 300 ms.
+          </li>
+          <li>
+            <strong>SLO (Service Level Objective):</strong> the target range for that indicator over
+            a window, such as 99.9% successful requests over a rolling 30-day period.
+          </li>
+          <li>
+            <strong>SLA (Service Level Agreement):</strong> an external business contract that
+            attaches penalties or service credits when an even looser threshold is breached.
+          </li>
+        </ul>
+        <p>
+          Every SLO automatically defines an <strong>error budget</strong>: the gap between 100%
+          and your target. Over a 30-day month containing 43,200 minutes, a 99.9% SLO permits
+          <strong>43.2 minutes</strong> of unreliability. Raising that promise by a single “nine” to
+          99.99% shrinks the budget to just 4.32 minutes—an order of magnitude harder and far more
+          expensive to maintain.
+        </p>
+        <blockquote>
+          <p>
+            An error budget settles the argument between speed and stability. When budget remains,
+            ship ambitiously. When the budget hits zero, feature launches pause until reliability
+            work refills the margin.
+          </p>
+        </blockquote>
+
+        <h2>Netflix’s 2008 Wake-Up Call</h2>
+        <p>
+          In August 2008, Netflix suffered a major database corruption inside its primary data
+          center. For three full days, the company could not ship DVDs to subscribers. The failure
+          exposed the fragility of vertically scaled, single-point-of-failure architectures—and
+          convinced Netflix’s leadership to migrate out of private data centers and onto Amazon Web
+          Services, rebuilding its platform around distributed, stateless, horizontally scaled
+          services.
+        </p>
+        <p>
+          Moving to the cloud traded one risk for another. Individual virtual machines in the
+          cloud fail routinely and without warning. Hoping they would stay healthy was pointless;
+          the only way to trust automatic recovery was to watch it happen continuously.
+        </p>
+
+        <h2>Chaos Monkey and the Simian Army</h2>
+        <p>
+          In 2010–2011, Netflix created <strong>Chaos Monkey</strong>: a small program that
+          randomly terminated live production instances during business hours. If losing a single
+          instance caused an outage, engineers wanted to discover it at 2:00 PM with coffee in hand
+          rather than at 2:00 AM during a storm. By making failure ordinary, Chaos Monkey pushed
+          teams to build stateless nodes, health checks, automatic replacement, and graceful
+          degradation into every service by default.
+        </p>
+        <p>
+          Over time, Netflix expanded the concept into the <strong>Simian Army</strong>, each tool
+          testing a distinct failure mode: <em>Latency Monkey</em> injected artificial network
+          delays; <em>Conformity Monkey</em> flagged instances violating best practices;
+          <em>Janitor Monkey</em> cleaned up unused resources; and <em>Chaos Gorilla</em> and
+          <em>Chaos Kong</em> simulated the loss of an entire availability zone or cloud region.
+        </p>
+
+        <h2>Controlling the Blast Radius</h2>
+        <p>
+          Chaos engineering is not reckless vandalism. It follows a disciplined experiment cycle:
+        </p>
+        <ol>
+          <li>
+            <strong>Define steady state:</strong> pick measurable output metrics (like successful
+            streams started per second) that prove the system is serving users normally.
+          </li>
+          <li>
+            <strong>Form a hypothesis:</strong> predict that steady state will remain stable even
+            if a specific dependency slows down or disappears.
+          </li>
+          <li>
+            <strong>Limit the blast radius:</strong> begin in staging or on a tiny percentage of
+            production traffic—never test an unknown weakness against 100% of customers at once.
+          </li>
+          <li>
+            <strong>Keep a kill switch ready:</strong> run experiments during working hours with
+            live observability (from Chapter 13) so the fault can be halted instantly if metrics
+            turn red.
+          </li>
+        </ol>
+
+        <aside class="callout">
+          <span class="callout-title">Key Takeaway</span>
+          You cannot prevent every hardware fault, bad deploy, or network partition. You can decide
+          how much unreliability you will tolerate—43.2 minutes at 99.9%—and rehearse the failure
+          while the blast radius is small and the room is lit.
+        </aside>
+      </article>
+
+      <aside class="chapter-stage" aria-label="Interactive error budget and chaos diagram">
+        <div class="stage-card">
+          <div class="stage-header">
+            <h2 class="stage-title">Error Budget Burn-Down &amp; Chaos Toggle</h2>
+            <span class="stage-badge stage-badge--amber">Interactive Blueprint</span>
+          </div>
+          <div class="canvas-viewport">
+            <canvas
+              id="diagram-canvas"
+              class="diagram-canvas"
+              width="640"
+              height="380"
+              role="img"
+              aria-label="Interactive monthly error budget burn-down chart showing 43.2 minutes allowed at 99.9% SLO with a Chaos Monkey node-killer toggle"
+            ></canvas>
+          </div>
+          <p class="stage-caption">
+            Trigger node failures with Chaos Monkey or adjust the SLO target to watch the monthly
+            error budget burn down in real time.
+          </p>
+          <div id="diagram-controls" class="diagram-controls"></div>
+        </div>
+      </aside>
+    </main>
+
+    <nav class="bottom-nav" aria-label="Chapter pagination">
+      <a class="pagination-card" href="ch13-observability.xhtml">
+        <span class="pagination-dir">← Previous Chapter</span>
+        <span class="pagination-title">13 · Seeing Inside a Running System</span>
+      </a>
+      <a class="pagination-card pagination-card--index" href="../index.xhtml">
+        <span class="pagination-dir">Directory</span>
+        <span class="pagination-title">All 16 Chapters</span>
+      </a>
+      <a class="pagination-card pagination-card--next" href="ch15-time.xhtml">
+        <span class="pagination-dir">Next Chapter →</span>
+        <span class="pagination-title">15 · What Time Is It, Really</span>
+      </a>
+    </nav>
+
+    <footer class="site-footer">
+      <span>The Hidden Kitchen · Interactive Backend Engineering Field Guide</span>
+      <span>XHTML5 · CSS3 · HTML5 Canvas · Zero External Dependencies</span>
+    </footer>
+
+    <script type="module" src="../assets/js/nav.js"></script>
+    <script type="module" src="../assets/js/diagrams/ch14-error-budget.js"></script>
+  </body>
+</html>

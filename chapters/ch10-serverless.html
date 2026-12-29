@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en" lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Chapter 10: Servers You Never See — AWS Lambda in 2014, own/rent/taxi economics, the 36M-request break-even at $72/mo, cold starts, and isolated microVMs."
+    />
+    <title>Chapter 10: Servers You Never See — The Hidden Kitchen</title>
+    <link rel="stylesheet" href="../assets/css/tokens.css" />
+    <link rel="stylesheet" href="../assets/css/layout.css" />
+    <link rel="stylesheet" href="../assets/css/components.css" />
+  </head>
+  <body
+    class="site-shell"
+    data-chapter="ch10"
+    data-prev="ch09-microservices.xhtml"
+    data-next="ch11-idempotency.xhtml"
+  >
+    <header class="top-nav">
+      <div class="top-nav-inner">
+        <a class="brand-link" href="../index.xhtml">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span>The Hidden Kitchen</span>
+        </a>
+        <div class="top-nav-actions">
+          <a class="nav-pill-link" href="ch09-microservices.xhtml">← Ch 09</a>
+          <a class="nav-pill-link" href="ch11-idempotency.xhtml">Ch 11 →</a>
+          <details class="nav-drawer">
+            <summary class="nav-pill-link">Chapters (16) ▾</summary>
+            <nav class="nav-drawer-panel" aria-label="Chapter index">
+              <ol class="nav-drawer-list">
+                <li><a href="ch01-kitchen.xhtml"><span>01 · The Kitchen Behind the Restaurant</span><span class="progress-badge" data-chapter-badge="ch01">Unread</span></a></li>
+                <li><a href="ch02-rest.xhtml"><span>02 · A Contract Between Programs</span><span class="progress-badge" data-chapter-badge="ch02">Unread</span></a></li>
+                <li><a href="ch03-graphql-grpc.xhtml"><span>03 · Ask for Exactly What You Need</span><span class="progress-badge" data-chapter-badge="ch03">Unread</span></a></li>
+                <li><a href="ch04-frameworks.xhtml"><span>04 · Frameworks That Shipped</span><span class="progress-badge" data-chapter-badge="ch04">Unread</span></a></li>
+                <li><a href="ch05-stateless.xhtml"><span>05 · Remembering Nothing</span><span class="progress-badge" data-chapter-badge="ch05">Unread</span></a></li>
+                <li><a href="ch06-redis-cache.xhtml"><span>06 · The Fast Shelf</span><span class="progress-badge" data-chapter-badge="ch06">Unread</span></a></li>
+                <li><a href="ch07-queues.xhtml"><span>07 · Take a Number</span><span class="progress-badge" data-chapter-badge="ch07">Unread</span></a></li>
+                <li><a href="ch08-kafka-log.xhtml"><span>08 · The Log That Remembers Everything</span><span class="progress-badge" data-chapter-badge="ch08">Unread</span></a></li>
+                <li><a href="ch09-microservices.xhtml"><span>09 · One Big Program or Many Small Ones</span><span class="progress-badge" data-chapter-badge="ch09">Unread</span></a></li>
+                <li><a href="ch10-serverless.xhtml" aria-current="page"><span>10 · Servers You Never See</span><span class="progress-badge" data-chapter-badge="ch10">Unread</span></a></li>
+                <li><a href="ch11-idempotency.xhtml"><span>11 · Charging Only Once</span><span class="progress-badge" data-chapter-badge="ch11">Unread</span></a></li>
+                <li><a href="ch12-rate-limiting.xhtml"><span>12 · Not Too Many at Once</span><span class="progress-badge" data-chapter-badge="ch12">Unread</span></a></li>
+                <li><a href="ch13-observability.xhtml"><span>13 · Seeing Inside a Running System</span><span class="progress-badge" data-chapter-badge="ch13">Unread</span></a></li>
+                <li><a href="ch14-chaos-sre.xhtml"><span>14 · Breaking Things on Purpose</span><span class="progress-badge" data-chapter-badge="ch14">Unread</span></a></li>
+                <li><a href="ch15-time.xhtml"><span>15 · What Time Is It, Really</span><span class="progress-badge" data-chapter-badge="ch15">Unread</span></a></li>
+                <li><a href="ch16-twelve-factors.xhtml"><span>16 · The Twelve Factors</span><span class="progress-badge" data-chapter-badge="ch16">Unread</span></a></li>
+              </ol>
+            </nav>
+          </details>
+        </div>
+      </div>
+    </header>
+
+    <main class="chapter-layout">
+      <article class="chapter-prose">
+        <span class="chapter-kicker">Part III · Chapter 10 · Serverless &amp; Unit Economics</span>
+        <h1>Servers You Never See</h1>
+        <p class="chapter-subtitle">
+          How pay-per-invocation computing turned idle hardware bills into a metered utility—and
+          where the taxi fare quietly overtakes the monthly lease.
+        </p>
+
+        <figure class="hero-figure">
+          <img
+            src="../assets/images/ch10-serverless.webp"
+            alt="Quiet darkened cafe counter with a copper espresso machine warming up on demand beneath a single amber pendant lamp"
+            width="1280"
+            height="720"
+          />
+          <figcaption>
+            Fig. 10 — An espresso machine that only heats when a cup is ordered: zero wasted power
+            during quiet hours, and a brief warm-up delay when the first guest arrives.
+          </figcaption>
+        </figure>
+
+        <p>
+          In November 2014, Amazon Web Services introduced <strong>AWS Lambda</strong>, popularizing
+          an idea that sounded mildly paradoxical: <strong>serverless computing</strong>. Of course
+          real machines still hum inside climate-controlled buildings. What vanished was the
+          requirement for developers to choose instance sizes, patch operating systems, or pay for
+          a computer sitting awake at three in the morning while zero customers visit.
+        </p>
+        <p>
+          Instead, you upload a single function—say, resize an uploaded photo or send a welcome
+          receipt—and wire it to an event. When an event arrives, the cloud provider spins up an
+          isolated execution environment, runs your code, and bills you down to the millisecond.
+          When traffic stops, the counter drops all the way back to zero.
+        </p>
+
+        <div class="metric-grid" aria-label="Chapter key metrics">
+          <div class="metric-card">
+            <span class="metric-label">Always-On Server</span>
+            <span class="metric-value">$72 / mo</span>
+            <span class="metric-note">Fixed monthly cost whether traffic is 0 or 50M</span>
+          </div>
+          <div class="metric-card metric-card--teal">
+            <span class="metric-label">Serverless Rate</span>
+            <span class="metric-value">$2 / M req</span>
+            <span class="metric-note">Scales linearly with actual invocations</span>
+          </div>
+          <div class="metric-card metric-card--coral">
+            <span class="metric-label">Break-Even Point</span>
+            <span class="metric-value">36M req</span>
+            <span class="metric-note">$72 ÷ $2 per million = 36 million requests/mo</span>
+          </div>
+        </div>
+
+        <h2>Own, Rent, or Call a Taxi</h2>
+        <p>
+          Every generation of computing infrastructure can be understood through a single everyday
+          analogy about getting across town:
+        </p>
+        <ul>
+          <li>
+            <strong>Own a car (on-premises hardware):</strong> You buy the chassis, pay for the
+            garage, change the oil, and keep it insured even during weeks you walk everywhere.
+          </li>
+          <li>
+            <strong>Rent a car (cloud virtual machines):</strong> Someone else handles the engine
+            and repairs, but you still pay a flat daily or monthly rate whether the car is moving
+            on the highway or parked outside your apartment.
+          </li>
+          <li>
+            <strong>Call a taxi (serverless functions):</strong> You pay strictly per ride. For a
+            handful of trips each month, calling a taxi beats every lease. If you drive four hours
+            a day, every day, the meter quietly becomes far more expensive than renting.
+          </li>
+        </ul>
+
+        <h2>The Break-Even Arithmetic</h2>
+        <p>
+          Consider a straightforward illustration. Suppose an always-on server costs
+          <strong>$72 per month</strong> (about ten cents an hour), while an equivalent serverless
+          function works out to <strong>$2 per million requests</strong> once compute duration and
+          invocation fees are combined:
+        </p>
+        <ul>
+          <li>At <strong>1 million requests/month</strong>, serverless costs <strong>$2</strong> versus $72—a 36× savings.</li>
+          <li>At <strong>36 million requests/month</strong>, both curves intersect cleanly at <strong>$72</strong>.</li>
+          <li>At <strong>100 million requests/month</strong>, the taxi meter hits <strong>$200</strong>, while the flat server lease stays near $72 (until you need a second machine).</li>
+        </ul>
+        <p>
+          Real workloads are rarely smooth. Spiky, unpredictable traffic—like a photo-processing
+          job that runs furiously for ten minutes and sleeps for twenty-three hours—favors
+          serverless even at large totals because you never pay for idle peaks. Steady, predictable
+          traffic that keeps a CPU busy around the clock usually favors reserved or always-on
+          compute.
+        </p>
+
+        <h2>Cold Starts and Isolated microVMs</h2>
+        <p>
+          Scaling to zero comes with a physical catch known as a <strong>cold start</strong>. When
+          a function has been idle, no warm process is waiting in memory. The platform must launch
+          an isolated sandbox, load your runtime and code, and run initialization before handling
+          the first request. That extra setup can add tens to hundreds of milliseconds—or more for
+          heavy runtimes—before subsequent <strong>warm</strong> requests breeze through in single
+          digits.
+        </p>
+        <p>
+          To keep cold starts fast without sacrificing security between strangers’ code running on
+          the same physical host, modern platforms rely on lightweight hardware-isolated
+          <strong>microVMs</strong> (such as AWS Firecracker). Each microVM behaves like a tiny,
+          sealed kitchen stall with its own kernel boundary and strict memory walls, yet boots in
+          a fraction of a second—far lighter than a traditional virtual machine and far more
+          strongly isolated than a shared process.
+        </p>
+
+        <aside class="callout">
+          <span class="callout-title">Beyond Latency · Stateless by Design</span>
+          Because serverless containers vanish after idle periods, your function cannot trust local
+          disk or in-memory variables to survive between requests. It naturally enforces the
+          stateless discipline from Chapter 05: durable state belongs in external databases, caches,
+          or object storage.
+        </aside>
+
+        <p>
+          Drag the monthly traffic slider in the interactive chart beside this chapter to watch the
+          serverless meter cross the $72 fixed-server line at 36 million requests, and trigger a
+          cold start versus a warm invocation.
+        </p>
+      </article>
+
+      <aside class="diagram-stage" aria-label="Interactive serverless cost break-even diagram">
+        <div class="stage-card">
+          <div class="stage-header">
+            <h2 class="stage-title">Cost Crossover &amp; Cold Start</h2>
+            <span class="stage-badge stage-badge--teal">36M Break-Even</span>
+          </div>
+          <div class="canvas-viewport">
+            <canvas id="diagram-canvas" data-diagram="ch10" class="diagram-canvas"></canvas>
+          </div>
+          <div id="diagram-controls" class="control-bar controls-bar"></div>
+          <p class="stage-caption">
+            Compare the flat $72/mo server lease against $2/M serverless billing, locate the 36M
+            request crossover, and animate a cold-start microVM boot versus a warm request.
+          </p>
+        </div>
+      </aside>
+    </main>
+
+    <nav class="bottom-nav" aria-label="Chapter pagination">
+      <a class="pagination-card" href="ch09-microservices.xhtml">
+        <span class="pagination-dir">← Previous</span>
+        <span class="pagination-title">09 · One Big Program or Many Small Ones</span>
+      </a>
+      <a class="pagination-card pagination-card--index" href="../index.xhtml">
+        <span class="pagination-dir">Chapter 10 of 16</span>
+        <span class="pagination-title">All Chapters</span>
+      </a>
+      <a class="pagination-card pagination-card--next" href="ch11-idempotency.xhtml">
+        <span class="pagination-dir">Next →</span>
+        <span class="pagination-title">11 · Charging Only Once</span>
+      </a>
+    </nav>
+
+    <footer class="site-footer">
+      <span>The Hidden Kitchen · Interactive Backend Engineering Field Guide</span>
+      <span>XHTML5 · CSS3 · HTML5 Canvas · Zero External Dependencies</span>
+    </footer>
+
+    <script type="module" src="../assets/js/nav.js"></script>
+    <script type="module" src="../assets/js/diagrams/ch10-serverless-cost.js"></script>
+  </body>
+</html>
